@@ -1,0 +1,6 @@
+{
+  "headers": {
+    "apikey": "{{connection.apiKey}}",
+    "Content-Type": "application/json"
+  }
+}

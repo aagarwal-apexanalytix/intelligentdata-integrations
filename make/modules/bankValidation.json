@@ -1,0 +1,53 @@
+{
+  "name": "bankValidation",
+  "label": "Bank Validation",
+  "description": "Validate a bank account, routing number, or IBAN",
+  "connection": "apiKey",
+  "actionType": "action",
+  "parameters": [
+    {
+      "name": "bankNumberType",
+      "label": "Bank Number Type",
+      "type": "select",
+      "required": true,
+      "default": "Routing",
+      "options": [
+        { "label": "Routing Number", "value": "Routing" },
+        { "label": "IBAN", "value": "IBAN" },
+        { "label": "SWIFT/BIC", "value": "SWIFT" },
+        { "label": "CLABE", "value": "CLABE" },
+        { "label": "Bank Giro", "value": "GIRO" }
+      ]
+    },
+    { "name": "bankCode", "label": "Bank Code / Routing Number", "type": "text", "help": "Routing number, sort code, or bank code" },
+    { "name": "accountNumber", "label": "Account Number", "type": "text" },
+    { "name": "iBAN", "label": "IBAN", "type": "text" },
+    { "name": "swift", "label": "SWIFT/BIC", "type": "text" },
+    { "name": "bankAccountHolder", "label": "Account Holder Name", "type": "text" },
+    { "name": "country", "label": "Country", "type": "text", "help": "Country code (ISO2)" },
+    { "name": "sourceUniqueId", "label": "Reference ID", "type": "text", "help": "Your internal reference ID (optional)" }
+  ],
+  "url": "{{connection.baseUrl}}/api/bank/validate",
+  "method": "POST",
+  "headers": {
+    "apikey": "{{connection.apiKey}}",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "bankNumberType": "{{parameters.bankNumberType}}",
+    "bankCode": "{{parameters.bankCode}}",
+    "accountNumber": "{{parameters.accountNumber}}",
+    "iBAN": "{{parameters.iBAN}}",
+    "swift": "{{parameters.swift}}",
+    "bankAccountHolder": "{{parameters.bankAccountHolder}}",
+    "country": "{{parameters.country}}",
+    "requestedByClient": "make",
+    "sourceUniqueId": "{{parameters.sourceUniqueId}}"
+  },
+  "expect": [
+    { "name": "bankNumberType", "label": "Bank Number Type", "type": "text" },
+    { "name": "bankCode", "label": "Bank Code", "type": "text" },
+    { "name": "country", "label": "Country", "type": "text" },
+    { "name": "status", "label": "Status", "type": "text" }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "name": "sanctionsScreening",
+  "label": "Sanctions Screening",
+  "description": "Screen against 90+ global prohibited/watch lists (OFAC, FBI, Interpol)",
+  "connection": "apiKey",
+  "actionType": "action",
+  "parameters": [
+    { "name": "companyName", "label": "Company Name", "type": "text", "required": true, "help": "Company or entity name to screen" },
+    { "name": "firstName", "label": "First Name", "type": "text", "help": "Individual first name (for person screening)" },
+    { "name": "lastName", "label": "Last Name", "type": "text", "help": "Individual last name (for person screening)" },
+    { "name": "threshold", "label": "Match Threshold", "type": "number", "default": 0.8, "help": "Fuzzy match threshold (0.0 = loose, 1.0 = exact)" },
+    {
+      "name": "requestType",
+      "label": "Request Type",
+      "type": "select",
+      "default": "Initial",
+      "options": [
+        { "label": "Initial", "value": "Initial" },
+        { "label": "Re-check", "value": "Re-check" }
+      ]
+    },
+    { "name": "sourceUniqueId", "label": "Reference ID", "type": "text", "help": "Your internal reference ID (optional)" }
+  ],
+  "url": "{{connection.baseUrl}}/api/prohibited/lookup",
+  "method": "POST",
+  "headers": {
+    "apikey": "{{connection.apiKey}}",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "companyName": "{{parameters.companyName}}",
+    "firstName": "{{parameters.firstName}}",
+    "lastName": "{{parameters.lastName}}",
+    "threshold": "{{parameters.threshold}}",
+    "requestType": "{{parameters.requestType}}",
+    "requestedByClient": "make",
+    "sourceUniqueId": "{{parameters.sourceUniqueId}}"
+  },
+  "expect": [
+    { "name": "companyName", "label": "Company Name", "type": "text" },
+    { "name": "threshold", "label": "Threshold", "type": "number" },
+    { "name": "status", "label": "Status", "type": "text" }
+  ]
+}

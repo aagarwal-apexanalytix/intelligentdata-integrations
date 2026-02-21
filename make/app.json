@@ -1,0 +1,12 @@
+{
+  "name": "intelligentdata",
+  "label": "Intelligent Data",
+  "description": "Validate addresses, tax IDs, bank accounts, and screen against global sanctions lists via the apexanalytix Intelligent Data API.",
+  "version": "0.1.0",
+  "baseUrl": "https://api.smartvmapi.com",
+  "audience": "public",
+  "theme": "#3d99c6",
+  "language": {
+    "default": "en"
+  }
+}

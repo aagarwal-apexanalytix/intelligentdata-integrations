@@ -1,0 +1,344 @@
+{
+  "$schema": "https://docs.informatica.com/schemas/iics-rest-v2-connection/v1",
+  "name": "Intelligent Data API - apexanalytix",
+  "description": "IICS REST V2 connector configuration for the Intelligent Data API by apexanalytix. Provides address validation, tax ID validation, bank account validation, business registration lookup, prohibited party screening, and disqualified directors validation.",
+
+  "connection": {
+    "name": "SmartVM_API_Connection",
+    "type": "REST_V2",
+    "properties": {
+      "baseUrl": "https://api.smartvmapi.com",
+      "authType": "Custom",
+      "customAuth": {
+        "type": "CustomHeader",
+        "headerName": "apikey",
+        "headerValue": "${SMARTVM_API_KEY}",
+        "sensitive": true
+      },
+      "defaultHeaders": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "ssl": {
+        "enabled": true,
+        "validateCertificate": true
+      },
+      "timeout": {
+        "connectionTimeout": 30,
+        "readTimeout": 60
+      }
+    }
+  },
+
+  "operations": [
+    {
+      "name": "AddressValidation",
+      "description": "Validate and standardize a postal address",
+      "resourcePath": "/api/address/validate",
+      "httpMethod": "POST",
+      "requestContentType": "application/json",
+      "responseContentType": "application/json",
+      "requestFields": [
+        {
+          "name": "addressLine1",
+          "type": "string",
+          "precision": 200,
+          "nullable": false,
+          "description": "Primary street address"
+        },
+        {
+          "name": "addressLine2",
+          "type": "string",
+          "precision": 200,
+          "nullable": true,
+          "description": "Secondary address line (suite, unit, etc.)"
+        },
+        {
+          "name": "city",
+          "type": "string",
+          "precision": 100,
+          "nullable": false,
+          "description": "City name"
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "precision": 100,
+          "nullable": true,
+          "description": "State or province"
+        },
+        {
+          "name": "postalCode",
+          "type": "string",
+          "precision": 20,
+          "nullable": true,
+          "description": "ZIP or postal code"
+        },
+        {
+          "name": "country",
+          "type": "string",
+          "precision": 3,
+          "nullable": false,
+          "description": "ISO 3166-1 alpha-2 or alpha-3 country code"
+        }
+      ],
+      "responseFields": [
+        { "name": "isValid", "type": "boolean", "nullable": false },
+        { "name": "standardizedAddress", "type": "object", "nullable": true },
+        { "name": "confidence", "type": "decimal", "precision": 5, "scale": 2, "nullable": true },
+        { "name": "messages", "type": "array", "nullable": true }
+      ]
+    },
+    {
+      "name": "TaxIdValidation",
+      "description": "Validate a tax identification number",
+      "resourcePath": "/api/tax/validate",
+      "httpMethod": "POST",
+      "requestContentType": "application/json",
+      "responseContentType": "application/json",
+      "requestFields": [
+        {
+          "name": "taxId",
+          "type": "string",
+          "precision": 50,
+          "nullable": false,
+          "description": "Tax identification number"
+        },
+        {
+          "name": "country",
+          "type": "string",
+          "precision": 3,
+          "nullable": false,
+          "description": "ISO 3166-1 country code"
+        },
+        {
+          "name": "taxIdType",
+          "type": "string",
+          "precision": 20,
+          "nullable": true,
+          "description": "Type of tax ID (e.g., EIN, VAT, GST)"
+        }
+      ],
+      "responseFields": [
+        { "name": "isValid", "type": "boolean", "nullable": false },
+        { "name": "taxIdDetails", "type": "object", "nullable": true },
+        { "name": "messages", "type": "array", "nullable": true }
+      ]
+    },
+    {
+      "name": "BankAccountValidation",
+      "description": "Validate a bank account and verify ownership",
+      "resourcePath": "/api/bank/validate",
+      "httpMethod": "POST",
+      "requestContentType": "application/json",
+      "responseContentType": "application/json",
+      "requestFields": [
+        {
+          "name": "accountNumber",
+          "type": "string",
+          "precision": 34,
+          "nullable": false,
+          "description": "Bank account number"
+        },
+        {
+          "name": "country",
+          "type": "string",
+          "precision": 3,
+          "nullable": false,
+          "description": "ISO 3166-1 country code"
+        },
+        {
+          "name": "routingNumber",
+          "type": "string",
+          "precision": 9,
+          "nullable": true,
+          "description": "ABA routing transit number (US)"
+        },
+        {
+          "name": "iban",
+          "type": "string",
+          "precision": 34,
+          "nullable": true,
+          "description": "International Bank Account Number"
+        },
+        {
+          "name": "bankCode",
+          "type": "string",
+          "precision": 11,
+          "nullable": true,
+          "description": "Bank identifier code (SWIFT/BIC)"
+        }
+      ],
+      "responseFields": [
+        { "name": "isValid", "type": "boolean", "nullable": false },
+        { "name": "bankDetails", "type": "object", "nullable": true },
+        { "name": "ownershipVerified", "type": "boolean", "nullable": true },
+        { "name": "messages", "type": "array", "nullable": true }
+      ]
+    },
+    {
+      "name": "BusinessRegistrationLookup",
+      "description": "Look up company registration details",
+      "resourcePath": "/api/businessregistration/lookup",
+      "httpMethod": "POST",
+      "requestContentType": "application/json",
+      "responseContentType": "application/json",
+      "requestFields": [
+        {
+          "name": "companyName",
+          "type": "string",
+          "precision": 300,
+          "nullable": false,
+          "description": "Legal company name"
+        },
+        {
+          "name": "country",
+          "type": "string",
+          "precision": 3,
+          "nullable": false,
+          "description": "ISO 3166-1 country code"
+        },
+        {
+          "name": "registrationNumber",
+          "type": "string",
+          "precision": 50,
+          "nullable": true,
+          "description": "Company registration number"
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "precision": 100,
+          "nullable": true,
+          "description": "State or province of registration"
+        }
+      ],
+      "responseFields": [
+        { "name": "found", "type": "boolean", "nullable": false },
+        { "name": "registrationDetails", "type": "object", "nullable": true },
+        { "name": "companyStatus", "type": "string", "nullable": true },
+        { "name": "messages", "type": "array", "nullable": true }
+      ]
+    },
+    {
+      "name": "ProhibitedPartyScreening",
+      "description": "Screen an entity against prohibited/sanctioned party lists",
+      "resourcePath": "/api/prohibited/lookup",
+      "httpMethod": "POST",
+      "requestContentType": "application/json",
+      "responseContentType": "application/json",
+      "requestFields": [
+        {
+          "name": "entityName",
+          "type": "string",
+          "precision": 300,
+          "nullable": false,
+          "description": "Name of the entity to screen"
+        },
+        {
+          "name": "entityType",
+          "type": "string",
+          "precision": 20,
+          "nullable": true,
+          "description": "Type of entity (individual, organization)"
+        },
+        {
+          "name": "country",
+          "type": "string",
+          "precision": 3,
+          "nullable": true,
+          "description": "ISO 3166-1 country code"
+        }
+      ],
+      "responseFields": [
+        { "name": "isProhibited", "type": "boolean", "nullable": false },
+        { "name": "matches", "type": "array", "nullable": true },
+        { "name": "screenedLists", "type": "array", "nullable": true },
+        { "name": "messages", "type": "array", "nullable": true }
+      ]
+    },
+    {
+      "name": "DisqualifiedDirectorsValidation",
+      "description": "Check if a company has any disqualified directors",
+      "resourcePath": "/api/disqualifieddirectors/validate",
+      "httpMethod": "POST",
+      "requestContentType": "application/json",
+      "responseContentType": "application/json",
+      "requestFields": [
+        {
+          "name": "companyName",
+          "type": "string",
+          "precision": 300,
+          "nullable": false,
+          "description": "Legal company name"
+        },
+        {
+          "name": "country",
+          "type": "string",
+          "precision": 3,
+          "nullable": false,
+          "description": "ISO 3166-1 country code"
+        },
+        {
+          "name": "registrationNumber",
+          "type": "string",
+          "precision": 50,
+          "nullable": true,
+          "description": "Company registration number"
+        }
+      ],
+      "responseFields": [
+        { "name": "hasDisqualifiedDirectors", "type": "boolean", "nullable": false },
+        { "name": "directors", "type": "array", "nullable": true },
+        { "name": "messages", "type": "array", "nullable": true }
+      ]
+    }
+  ],
+
+  "mappingTemplates": [
+    {
+      "name": "Source_to_AddressValidation",
+      "description": "Template mapping from a flat source to the Address Validation request",
+      "sourceType": "Flat File or Database",
+      "targetOperation": "AddressValidation",
+      "fieldMappings": [
+        { "source": "ADDR_LINE_1", "target": "addressLine1", "transformation": "TRIM" },
+        { "source": "ADDR_LINE_2", "target": "addressLine2", "transformation": "TRIM" },
+        { "source": "CITY_NAME", "target": "city", "transformation": "TRIM" },
+        { "source": "STATE_CODE", "target": "state", "transformation": "UPPER" },
+        { "source": "POSTAL_CODE", "target": "postalCode", "transformation": "TRIM" },
+        { "source": "COUNTRY_CODE", "target": "country", "transformation": "UPPER" }
+      ]
+    },
+    {
+      "name": "Source_to_TaxIdValidation",
+      "description": "Template mapping from a flat source to the Tax ID Validation request",
+      "sourceType": "Flat File or Database",
+      "targetOperation": "TaxIdValidation",
+      "fieldMappings": [
+        { "source": "TAX_ID", "target": "taxId", "transformation": "TRIM" },
+        { "source": "COUNTRY_CODE", "target": "country", "transformation": "UPPER" },
+        { "source": "TAX_TYPE", "target": "taxIdType", "transformation": "TRIM" }
+      ]
+    },
+    {
+      "name": "Source_to_BankAccountValidation",
+      "description": "Template mapping from a flat source to the Bank Account Validation request",
+      "sourceType": "Flat File or Database",
+      "targetOperation": "BankAccountValidation",
+      "fieldMappings": [
+        { "source": "BANK_ACCT_NUM", "target": "accountNumber", "transformation": "TRIM" },
+        { "source": "COUNTRY_CODE", "target": "country", "transformation": "UPPER" },
+        { "source": "ROUTING_NUM", "target": "routingNumber", "transformation": "TRIM" },
+        { "source": "IBAN", "target": "iban", "transformation": "UPPER" },
+        { "source": "SWIFT_CODE", "target": "bankCode", "transformation": "UPPER" }
+      ]
+    }
+  ]
+}

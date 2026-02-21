@@ -1,0 +1,314 @@
+{
+  "$schema": "https://platform.boomi.com/schemas/process-config/v1",
+  "name": "Intelligent Data API - apexanalytix",
+  "description": "Dell Boomi integration components for the Intelligent Data API by apexanalytix. Provides address validation, tax ID validation, bank account validation, business registration lookup, prohibited party screening, and disqualified directors validation.",
+
+  "connection": {
+    "name": "SmartVM API Connection",
+    "type": "httpClient",
+    "properties": {
+      "url": "https://api.smartvmapi.com",
+      "authType": "CUSTOM",
+      "customHeaders": [
+        {
+          "name": "apikey",
+          "value": "${SMARTVM_API_KEY}",
+          "sensitive": true
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "ssl": {
+        "enabled": true,
+        "trustAllCertificates": false
+      },
+      "timeout": {
+        "connectionTimeout": 30000,
+        "readTimeout": 60000
+      },
+      "retry": {
+        "maxRetries": 3,
+        "retryDelay": 1000,
+        "retryableStatusCodes": [429, 502, 503, 504]
+      }
+    }
+  },
+
+  "operations": [
+    {
+      "name": "Address Validation",
+      "id": "op-address-validate",
+      "type": "httpClient",
+      "properties": {
+        "httpMethod": "POST",
+        "resourcePath": "/api/address/validate",
+        "contentType": "application/json",
+        "responseContentType": "application/json"
+      },
+      "requestProfile": {
+        "name": "AddressValidateRequest",
+        "type": "JSON",
+        "elements": [
+          { "name": "addressLine1", "type": "string", "required": true, "description": "Primary street address" },
+          { "name": "addressLine2", "type": "string", "required": false, "description": "Secondary address line (suite, unit, etc.)" },
+          { "name": "city", "type": "string", "required": true, "description": "City name" },
+          { "name": "state", "type": "string", "required": false, "description": "State or province" },
+          { "name": "postalCode", "type": "string", "required": false, "description": "ZIP or postal code" },
+          { "name": "country", "type": "string", "required": true, "description": "ISO 3166-1 country code" }
+        ]
+      },
+      "responseProfile": {
+        "name": "AddressValidateResponse",
+        "type": "JSON",
+        "elements": [
+          { "name": "isValid", "type": "boolean" },
+          { "name": "standardizedAddress", "type": "object" },
+          { "name": "confidence", "type": "number" },
+          { "name": "messages", "type": "array" }
+        ]
+      }
+    },
+    {
+      "name": "Tax ID Validation",
+      "id": "op-tax-validate",
+      "type": "httpClient",
+      "properties": {
+        "httpMethod": "POST",
+        "resourcePath": "/api/tax/validate",
+        "contentType": "application/json",
+        "responseContentType": "application/json"
+      },
+      "requestProfile": {
+        "name": "TaxValidateRequest",
+        "type": "JSON",
+        "elements": [
+          { "name": "taxId", "type": "string", "required": true, "description": "Tax identification number" },
+          { "name": "country", "type": "string", "required": true, "description": "ISO 3166-1 country code" },
+          { "name": "taxIdType", "type": "string", "required": false, "description": "Type of tax ID (e.g., EIN, VAT, GST)" }
+        ]
+      },
+      "responseProfile": {
+        "name": "TaxValidateResponse",
+        "type": "JSON",
+        "elements": [
+          { "name": "isValid", "type": "boolean" },
+          { "name": "taxIdDetails", "type": "object" },
+          { "name": "messages", "type": "array" }
+        ]
+      }
+    },
+    {
+      "name": "Bank Account Validation",
+      "id": "op-bank-validate",
+      "type": "httpClient",
+      "properties": {
+        "httpMethod": "POST",
+        "resourcePath": "/api/bank/validate",
+        "contentType": "application/json",
+        "responseContentType": "application/json"
+      },
+      "requestProfile": {
+        "name": "BankValidateRequest",
+        "type": "JSON",
+        "elements": [
+          { "name": "accountNumber", "type": "string", "required": true, "description": "Bank account number" },
+          { "name": "country", "type": "string", "required": true, "description": "ISO 3166-1 country code" },
+          { "name": "routingNumber", "type": "string", "required": false, "description": "ABA routing number (US)" },
+          { "name": "iban", "type": "string", "required": false, "description": "International Bank Account Number" },
+          { "name": "bankCode", "type": "string", "required": false, "description": "Bank identifier code (SWIFT/BIC)" }
+        ]
+      },
+      "responseProfile": {
+        "name": "BankValidateResponse",
+        "type": "JSON",
+        "elements": [
+          { "name": "isValid", "type": "boolean" },
+          { "name": "bankDetails", "type": "object" },
+          { "name": "ownershipVerified", "type": "boolean" },
+          { "name": "messages", "type": "array" }
+        ]
+      }
+    },
+    {
+      "name": "Business Registration Lookup",
+      "id": "op-business-registration-lookup",
+      "type": "httpClient",
+      "properties": {
+        "httpMethod": "POST",
+        "resourcePath": "/api/businessregistration/lookup",
+        "contentType": "application/json",
+        "responseContentType": "application/json"
+      },
+      "requestProfile": {
+        "name": "BusinessRegistrationLookupRequest",
+        "type": "JSON",
+        "elements": [
+          { "name": "companyName", "type": "string", "required": true, "description": "Legal company name" },
+          { "name": "country", "type": "string", "required": true, "description": "ISO 3166-1 country code" },
+          { "name": "registrationNumber", "type": "string", "required": false, "description": "Company registration number" },
+          { "name": "state", "type": "string", "required": false, "description": "State or province of registration" }
+        ]
+      },
+      "responseProfile": {
+        "name": "BusinessRegistrationLookupResponse",
+        "type": "JSON",
+        "elements": [
+          { "name": "found", "type": "boolean" },
+          { "name": "registrationDetails", "type": "object" },
+          { "name": "companyStatus", "type": "string" },
+          { "name": "messages", "type": "array" }
+        ]
+      }
+    },
+    {
+      "name": "Prohibited Party Screening",
+      "id": "op-prohibited-lookup",
+      "type": "httpClient",
+      "properties": {
+        "httpMethod": "POST",
+        "resourcePath": "/api/prohibited/lookup",
+        "contentType": "application/json",
+        "responseContentType": "application/json"
+      },
+      "requestProfile": {
+        "name": "ProhibitedLookupRequest",
+        "type": "JSON",
+        "elements": [
+          { "name": "entityName", "type": "string", "required": true, "description": "Name of the entity to screen" },
+          { "name": "entityType", "type": "string", "required": false, "description": "Type of entity (individual, organization)" },
+          { "name": "country", "type": "string", "required": false, "description": "ISO 3166-1 country code" }
+        ]
+      },
+      "responseProfile": {
+        "name": "ProhibitedLookupResponse",
+        "type": "JSON",
+        "elements": [
+          { "name": "isProhibited", "type": "boolean" },
+          { "name": "matches", "type": "array" },
+          { "name": "screenedLists", "type": "array" },
+          { "name": "messages", "type": "array" }
+        ]
+      }
+    },
+    {
+      "name": "Disqualified Directors Validation",
+      "id": "op-disqualified-directors-validate",
+      "type": "httpClient",
+      "properties": {
+        "httpMethod": "POST",
+        "resourcePath": "/api/disqualifieddirectors/validate",
+        "contentType": "application/json",
+        "responseContentType": "application/json"
+      },
+      "requestProfile": {
+        "name": "DisqualifiedDirectorsValidateRequest",
+        "type": "JSON",
+        "elements": [
+          { "name": "companyName", "type": "string", "required": true, "description": "Legal company name" },
+          { "name": "country", "type": "string", "required": true, "description": "ISO 3166-1 country code" },
+          { "name": "registrationNumber", "type": "string", "required": false, "description": "Company registration number" }
+        ]
+      },
+      "responseProfile": {
+        "name": "DisqualifiedDirectorsValidateResponse",
+        "type": "JSON",
+        "elements": [
+          { "name": "hasDisqualifiedDirectors", "type": "boolean" },
+          { "name": "directors", "type": "array" },
+          { "name": "messages", "type": "array" }
+        ]
+      }
+    }
+  ],
+
+  "processRoute": {
+    "name": "SmartVM Operation Router",
+    "description": "Decision shape to route to the appropriate Intelligent Data API operation based on the incoming operation type.",
+    "decisionShape": {
+      "property": "operationType",
+      "routes": [
+        {
+          "value": "addressValidation",
+          "operationId": "op-address-validate",
+          "label": "Address Validation"
+        },
+        {
+          "value": "taxValidation",
+          "operationId": "op-tax-validate",
+          "label": "Tax ID Validation"
+        },
+        {
+          "value": "bankValidation",
+          "operationId": "op-bank-validate",
+          "label": "Bank Account Validation"
+        },
+        {
+          "value": "businessRegistrationLookup",
+          "operationId": "op-business-registration-lookup",
+          "label": "Business Registration Lookup"
+        },
+        {
+          "value": "prohibitedScreening",
+          "operationId": "op-prohibited-lookup",
+          "label": "Prohibited Party Screening"
+        },
+        {
+          "value": "disqualifiedDirectorsValidation",
+          "operationId": "op-disqualified-directors-validate",
+          "label": "Disqualified Directors Validation"
+        }
+      ],
+      "defaultRoute": {
+        "action": "STOP",
+        "message": "Unknown operation type. Valid values: addressValidation, taxValidation, bankValidation, businessRegistrationLookup, prohibitedScreening, disqualifiedDirectorsValidation"
+      }
+    }
+  },
+
+  "mapComponents": [
+    {
+      "name": "Flat File to Address Validate Map",
+      "description": "Maps a flat-file vendor master record to the Address Validation request format.",
+      "sourceProfile": "FlatFile_VendorMaster",
+      "destinationProfile": "AddressValidateRequest",
+      "mappings": [
+        { "source": "STREET1", "destination": "addressLine1" },
+        { "source": "STREET2", "destination": "addressLine2" },
+        { "source": "CITY", "destination": "city" },
+        { "source": "STATE_PROV", "destination": "state" },
+        { "source": "ZIP_POSTAL", "destination": "postalCode" },
+        { "source": "COUNTRY_CD", "destination": "country" }
+      ]
+    },
+    {
+      "name": "ERP to Tax Validate Map",
+      "description": "Maps ERP tax master data to the Tax Validation request format.",
+      "sourceProfile": "ERP_TaxMaster",
+      "destinationProfile": "TaxValidateRequest",
+      "mappings": [
+        { "source": "TAX_REG_NUM", "destination": "taxId" },
+        { "source": "COUNTRY_KEY", "destination": "country" },
+        { "source": "TAX_TYPE", "destination": "taxIdType" }
+      ]
+    },
+    {
+      "name": "Banking File to Bank Validate Map",
+      "description": "Maps banking file data to the Bank Account Validation request format.",
+      "sourceProfile": "BankingFile",
+      "destinationProfile": "BankValidateRequest",
+      "mappings": [
+        { "source": "ACCT_NUM", "destination": "accountNumber" },
+        { "source": "COUNTRY", "destination": "country" },
+        { "source": "ABA_RTN", "destination": "routingNumber" },
+        { "source": "IBAN_NUM", "destination": "iban" },
+        { "source": "SWIFT_BIC", "destination": "bankCode" }
+      ]
+    }
+  ]
+}

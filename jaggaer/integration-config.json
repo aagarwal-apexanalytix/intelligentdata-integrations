@@ -1,0 +1,391 @@
+{
+  "$schema": "https://developer.jaggaer.com/schemas/integration/v1",
+  "integration": {
+    "name": "apexanalytix-intelligent-data",
+    "displayName": "apexanalytix Intelligent Data API",
+    "description": "Supplier data validation and enrichment for Jaggaer via the apexanalytix Intelligent Data API. Validates addresses, tax IDs, bank accounts, business registrations, sanctions screening, and disqualified directors.",
+    "version": "1.0.0",
+    "vendor": "apexanalytix",
+    "category": "Supplier Data Enrichment",
+    "module": "Supplier Management",
+    "documentationUrl": "https://portal.smartvmapi.com/docs",
+    "supportUrl": "https://portal.smartvmapi.com/support"
+  },
+
+  "connection": {
+    "baseUrl": "https://api.smartvmapi.com",
+    "authType": "custom_header",
+    "headers": {
+      "apikey": "{{connection.api_key}}",
+      "Content-Type": "application/json",
+      "Accept": "application/json"
+    },
+    "testEndpoint": {
+      "method": "POST",
+      "path": "/api/address/validate",
+      "body": {
+        "addressLine1": "1 Infinite Loop",
+        "city": "Cupertino",
+        "country": "US"
+      },
+      "expectedStatus": [200]
+    },
+    "connectionFields": [
+      {
+        "name": "api_key",
+        "label": "Intelligent Data API Key",
+        "type": "password",
+        "required": true,
+        "description": "Your Intelligent Data API key (starts with 'svm'). Obtain from https://portal.smartvmapi.com"
+      }
+    ]
+  },
+
+  "supplierManagement": {
+    "module": "Supplier Management",
+    "integrationPoints": [
+      {
+        "type": "externalValidation",
+        "description": "External validation service called during supplier onboarding and updates",
+        "validationTypes": ["address", "tax_id", "bank_account", "sanctions", "directors"]
+      },
+      {
+        "type": "dataEnrichment",
+        "description": "Enrich supplier records with business registration data",
+        "enrichmentTypes": ["business_registration"]
+      }
+    ]
+  },
+
+  "endpoints": [
+    {
+      "id": "validate_address",
+      "name": "Address Validation",
+      "method": "POST",
+      "path": "/api/address/validate",
+      "description": "Validate and standardize supplier postal addresses",
+      "request": {
+        "contentType": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["addressLine1", "city", "country"],
+          "properties": {
+            "addressLine1": { "type": "string", "description": "Street address line 1" },
+            "addressLine2": { "type": "string", "description": "Street address line 2" },
+            "city": { "type": "string", "description": "City name" },
+            "state": { "type": "string", "description": "State or province code" },
+            "postalCode": { "type": "string", "description": "Postal or ZIP code" },
+            "country": { "type": "string", "description": "ISO 3166-1 alpha-2 country code" }
+          }
+        }
+      }
+    },
+    {
+      "id": "validate_tax",
+      "name": "Tax ID Validation",
+      "method": "POST",
+      "path": "/api/tax/validate",
+      "description": "Validate a supplier tax identification number",
+      "request": {
+        "contentType": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["taxId", "country"],
+          "properties": {
+            "taxId": { "type": "string", "description": "Tax identification number" },
+            "country": { "type": "string", "description": "ISO 3166-1 alpha-2 country code" },
+            "taxIdType": { "type": "string", "description": "Tax ID type (e.g., EIN, VAT, TIN)" }
+          }
+        }
+      }
+    },
+    {
+      "id": "validate_bank",
+      "name": "Bank Account Validation",
+      "method": "POST",
+      "path": "/api/bank/validate",
+      "description": "Verify supplier bank account details",
+      "request": {
+        "contentType": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["accountNumber", "country"],
+          "properties": {
+            "accountNumber": { "type": "string", "description": "Bank account number" },
+            "country": { "type": "string", "description": "ISO 3166-1 alpha-2 country code" },
+            "routingNumber": { "type": "string", "description": "ABA routing transit number" },
+            "iban": { "type": "string", "description": "International Bank Account Number" },
+            "bankCode": { "type": "string", "description": "Bank or SWIFT/BIC code" }
+          }
+        }
+      }
+    },
+    {
+      "id": "lookup_business",
+      "name": "Business Registration Lookup",
+      "method": "POST",
+      "path": "/api/businessregistration/lookup",
+      "description": "Look up official business registration data for a supplier",
+      "request": {
+        "contentType": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["companyName", "country"],
+          "properties": {
+            "companyName": { "type": "string", "description": "Legal company name" },
+            "country": { "type": "string", "description": "ISO 3166-1 alpha-2 country code" },
+            "registrationNumber": { "type": "string", "description": "Company registration or incorporation number" },
+            "state": { "type": "string", "description": "State or province code" }
+          }
+        }
+      }
+    },
+    {
+      "id": "check_sanctions",
+      "name": "Prohibited Party Screening",
+      "method": "POST",
+      "path": "/api/prohibited/lookup",
+      "description": "Screen a supplier against global sanctions and prohibited party lists",
+      "request": {
+        "contentType": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["entityName"],
+          "properties": {
+            "entityName": { "type": "string", "description": "Name of the entity to screen" },
+            "entityType": { "type": "string", "description": "Entity type (e.g., individual, organization)" },
+            "country": { "type": "string", "description": "ISO 3166-1 alpha-2 country code filter" }
+          }
+        }
+      }
+    },
+    {
+      "id": "check_directors",
+      "name": "Disqualified Directors Check",
+      "method": "POST",
+      "path": "/api/disqualifieddirectors/validate",
+      "description": "Check for disqualified directors associated with a supplier",
+      "request": {
+        "contentType": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["companyName", "country"],
+          "properties": {
+            "companyName": { "type": "string", "description": "Legal company name" },
+            "country": { "type": "string", "description": "ISO 3166-1 alpha-2 country code" },
+            "registrationNumber": { "type": "string", "description": "Company registration number" }
+          }
+        }
+      }
+    }
+  ],
+
+  "fieldMappings": {
+    "supplierToAddress": {
+      "description": "Map Jaggaer Supplier fields to Address Validation request",
+      "mappings": [
+        { "source": "Supplier.Address.Line1", "target": "addressLine1", "required": true },
+        { "source": "Supplier.Address.Line2", "target": "addressLine2" },
+        { "source": "Supplier.Address.City", "target": "city", "required": true },
+        { "source": "Supplier.Address.StateProvince", "target": "state" },
+        { "source": "Supplier.Address.PostalCode", "target": "postalCode" },
+        { "source": "Supplier.Address.CountryCode", "target": "country", "required": true }
+      ]
+    },
+    "supplierToTax": {
+      "description": "Map Jaggaer Supplier fields to Tax ID Validation request",
+      "mappings": [
+        { "source": "Supplier.TaxInformation.TaxID", "target": "taxId", "required": true },
+        { "source": "Supplier.Address.CountryCode", "target": "country", "required": true },
+        { "source": "Supplier.TaxInformation.TaxIDType", "target": "taxIdType" }
+      ]
+    },
+    "supplierToBank": {
+      "description": "Map Jaggaer Supplier payment fields to Bank Validation request",
+      "mappings": [
+        { "source": "Supplier.BankInformation.AccountNumber", "target": "accountNumber", "required": true },
+        { "source": "Supplier.BankInformation.CountryCode", "target": "country", "required": true },
+        { "source": "Supplier.BankInformation.RoutingNumber", "target": "routingNumber" },
+        { "source": "Supplier.BankInformation.IBAN", "target": "iban" },
+        { "source": "Supplier.BankInformation.SWIFTCode", "target": "bankCode" }
+      ]
+    },
+    "supplierToBusiness": {
+      "description": "Map Jaggaer Supplier fields to Business Registration Lookup request",
+      "mappings": [
+        { "source": "Supplier.CompanyName", "target": "companyName", "required": true },
+        { "source": "Supplier.Address.CountryCode", "target": "country", "required": true },
+        { "source": "Supplier.RegistrationNumber", "target": "registrationNumber" },
+        { "source": "Supplier.Address.StateProvince", "target": "state" }
+      ]
+    },
+    "supplierToSanctions": {
+      "description": "Map Jaggaer Supplier fields to Prohibited Party Screening request",
+      "mappings": [
+        { "source": "Supplier.CompanyName", "target": "entityName", "required": true },
+        { "source": "Supplier.EntityType", "target": "entityType", "transform": "lowercase" },
+        { "source": "Supplier.Address.CountryCode", "target": "country" }
+      ]
+    },
+    "supplierToDirectors": {
+      "description": "Map Jaggaer Supplier fields to Disqualified Directors Check request",
+      "mappings": [
+        { "source": "Supplier.CompanyName", "target": "companyName", "required": true },
+        { "source": "Supplier.Address.CountryCode", "target": "country", "required": true },
+        { "source": "Supplier.RegistrationNumber", "target": "registrationNumber" }
+      ]
+    }
+  },
+
+  "workflowTriggers": {
+    "onboarding": {
+      "triggerEvent": "supplier.onboarding.submitted",
+      "description": "Trigger full validation suite when a new supplier submits onboarding form",
+      "actions": ["validate_address", "validate_tax", "validate_bank", "lookup_business", "check_sanctions", "check_directors"],
+      "workflowStep": {
+        "name": "Intelligent Data Validation",
+        "type": "external_validation",
+        "position": "after_form_submission",
+        "blockOnFailure": true,
+        "failureActions": ["route_to_review_queue", "notify_category_manager"]
+      }
+    },
+    "profileUpdate": {
+      "triggerEvent": "supplier.profile.updated",
+      "description": "Re-validate changed fields when supplier profile is updated",
+      "conditionalActions": [
+        { "condition": "address_changed", "actions": ["validate_address"] },
+        { "condition": "tax_id_changed", "actions": ["validate_tax"] },
+        { "condition": "bank_info_changed", "actions": ["validate_bank"] }
+      ]
+    },
+    "periodicReview": {
+      "triggerEvent": "supplier.review.scheduled",
+      "description": "Periodic supplier review triggers sanctions and director re-screening",
+      "actions": ["check_sanctions", "check_directors"],
+      "schedule": {
+        "frequency": "quarterly",
+        "dayOfQuarter": 1
+      }
+    }
+  },
+
+  "webhookNotifications": {
+    "callbackEndpoint": "/api/jaggaer/webhook",
+    "events": [
+      {
+        "event": "validation.completed",
+        "description": "Fired when all requested validations for a supplier have completed",
+        "payload": {
+          "supplierId": "{{supplier.id}}",
+          "supplierName": "{{supplier.companyName}}",
+          "results": "{{validation.results}}",
+          "overallStatus": "{{validation.overallStatus}}",
+          "timestamp": "{{validation.completedAt}}"
+        }
+      },
+      {
+        "event": "validation.failed",
+        "description": "Fired when a validation request encounters an error",
+        "payload": {
+          "supplierId": "{{supplier.id}}",
+          "endpoint": "{{validation.failedEndpoint}}",
+          "error": "{{validation.error}}",
+          "timestamp": "{{validation.failedAt}}"
+        }
+      },
+      {
+        "event": "sanctions.match_found",
+        "description": "Fired immediately when a sanctions match is detected",
+        "payload": {
+          "supplierId": "{{supplier.id}}",
+          "supplierName": "{{supplier.companyName}}",
+          "matchCount": "{{sanctions.matchCount}}",
+          "matchDetails": "{{sanctions.matches}}",
+          "timestamp": "{{sanctions.screenedAt}}"
+        },
+        "priority": "high",
+        "notifyRoles": ["compliance_officer", "category_manager"]
+      }
+    ],
+    "retryPolicy": {
+      "maxRetries": 3,
+      "backoffMultiplier": 2,
+      "initialDelaySeconds": 5
+    },
+    "authentication": {
+      "type": "hmac_sha256",
+      "headerName": "X-Webhook-Signature",
+      "secretField": "{{connection.webhook_secret}}"
+    }
+  },
+
+  "integrationGateway": {
+    "description": "Jaggaer Integration Gateway configuration for the Intelligent Data API connector",
+    "connector": {
+      "connectorId": "apexanalytix.intelligentdata",
+      "connectorType": "REST",
+      "displayName": "apexanalytix Intelligent Data",
+      "description": "Supplier validation and enrichment via the apexanalytix Intelligent Data API",
+      "iconUrl": "https://portal.smartvmapi.com/logo-icon.svg",
+      "connectionProperties": [
+        {
+          "name": "baseUrl",
+          "type": "string",
+          "defaultValue": "https://api.smartvmapi.com",
+          "readOnly": true
+        },
+        {
+          "name": "apiKey",
+          "type": "password",
+          "required": true,
+          "description": "Intelligent Data API key"
+        },
+        {
+          "name": "webhookSecret",
+          "type": "password",
+          "required": false,
+          "description": "Secret for HMAC webhook signature verification"
+        }
+      ],
+      "operations": [
+        {
+          "operationId": "validateAddress",
+          "displayName": "Validate Address",
+          "httpMethod": "POST",
+          "path": "/api/address/validate"
+        },
+        {
+          "operationId": "validateTaxId",
+          "displayName": "Validate Tax ID",
+          "httpMethod": "POST",
+          "path": "/api/tax/validate"
+        },
+        {
+          "operationId": "validateBankAccount",
+          "displayName": "Validate Bank Account",
+          "httpMethod": "POST",
+          "path": "/api/bank/validate"
+        },
+        {
+          "operationId": "lookupBusinessRegistration",
+          "displayName": "Lookup Business Registration",
+          "httpMethod": "POST",
+          "path": "/api/businessregistration/lookup"
+        },
+        {
+          "operationId": "screenProhibitedParties",
+          "displayName": "Screen Prohibited Parties",
+          "httpMethod": "POST",
+          "path": "/api/prohibited/lookup"
+        },
+        {
+          "operationId": "checkDisqualifiedDirectors",
+          "displayName": "Check Disqualified Directors",
+          "httpMethod": "POST",
+          "path": "/api/disqualifieddirectors/validate"
+        }
+      ]
+    }
+  }
+}

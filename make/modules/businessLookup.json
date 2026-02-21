@@ -1,0 +1,33 @@
+{
+  "name": "businessLookup",
+  "label": "Business Lookup",
+  "description": "Look up business registration details",
+  "connection": "apiKey",
+  "actionType": "action",
+  "parameters": [
+    { "name": "entityName", "label": "Entity Name", "type": "text", "required": true, "help": "Company or business name to look up" },
+    { "name": "country", "label": "Country", "type": "text", "required": true, "help": "Country code (ISO2)" },
+    { "name": "state", "label": "State", "type": "text", "help": "State or province (optional)" },
+    { "name": "city", "label": "City", "type": "text", "help": "City (optional)" },
+    { "name": "sourceUniqueId", "label": "Reference ID", "type": "text", "help": "Your internal reference ID (optional)" }
+  ],
+  "url": "{{connection.baseUrl}}/api/businessregistration/lookup",
+  "method": "POST",
+  "headers": {
+    "apikey": "{{connection.apiKey}}",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "entityName": "{{parameters.entityName}}",
+    "country": "{{parameters.country}}",
+    "state": "{{parameters.state}}",
+    "city": "{{parameters.city}}",
+    "requestedByClient": "make",
+    "sourceUniqueId": "{{parameters.sourceUniqueId}}"
+  },
+  "expect": [
+    { "name": "entityName", "label": "Entity Name", "type": "text" },
+    { "name": "country", "label": "Country", "type": "text" },
+    { "name": "status", "label": "Status", "type": "text" }
+  ]
+}

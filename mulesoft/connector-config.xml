@@ -1,0 +1,405 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns:tls="http://www.mulesoft.org/schema/mule/tls"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+        http://www.mulesoft.org/schema/mule/tls http://www.mulesoft.org/schema/mule/tls/current/mule-tls.xsd">
+
+    <!-- ============================================================== -->
+    <!-- Intelligent Data API by apexanalytix — MuleSoft Connector      -->
+    <!-- Base URL: https://api.smartvmapi.com                           -->
+    <!-- Auth: apikey header                                            -->
+    <!-- ============================================================== -->
+
+    <!-- Global Properties (override in mule-app.properties or env) -->
+    <global-property name="smartvm.api.host" value="api.smartvmapi.com" />
+    <global-property name="smartvm.api.port" value="443" />
+    <global-property name="smartvm.api.basePath" value="/api" />
+    <global-property name="smartvm.api.key" value="${smartvm.apikey}" />
+
+    <!-- TLS Context for HTTPS -->
+    <tls:context name="SmartVM_TLS_Context">
+        <tls:trust-store insecure="false" />
+    </tls:context>
+
+    <!-- HTTP Request Configuration -->
+    <http:request-config name="SmartVM_HTTP_Request_Config">
+        <http:request-connection
+            host="${smartvm.api.host}"
+            port="${smartvm.api.port}"
+            protocol="HTTPS"
+            tlsContext="SmartVM_TLS_Context">
+        </http:request-connection>
+        <http:default-headers>
+            <http:default-header key="apikey" value="${smartvm.api.key}" />
+            <http:default-header key="Content-Type" value="application/json" />
+            <http:default-header key="Accept" value="application/json" />
+        </http:default-headers>
+    </http:request-config>
+
+    <!-- ============================================================== -->
+    <!-- Flow 1: Address Validation                                     -->
+    <!-- POST /api/address/validate                                     -->
+    <!-- Required: addressLine1, city, country                          -->
+    <!-- Optional: addressLine2, state, postalCode                      -->
+    <!-- ============================================================== -->
+    <flow name="smartvm-address-validate-flow">
+        <http:listener config-ref="HTTP_Listener_Config" path="/smartvm/address/validate" method="POST" />
+
+        <ee:transform>
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    addressLine1: payload.addressLine1,
+    addressLine2: payload.addressLine2 default null,
+    city: payload.city,
+    state: payload.state default null,
+    postalCode: payload.postalCode default null,
+    country: payload.country
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+
+        <http:request
+            config-ref="SmartVM_HTTP_Request_Config"
+            method="POST"
+            path="${smartvm.api.basePath}/address/validate">
+        </http:request>
+
+        <ee:transform>
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    status: "success",
+    operation: "addressValidation",
+    result: payload
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+
+        <error-handler>
+            <on-error-propagate type="HTTP:CONNECTIVITY, HTTP:TIMEOUT">
+                <ee:transform>
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    status: "error",
+    operation: "addressValidation",
+    message: error.description
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+
+    <!-- ============================================================== -->
+    <!-- Flow 2: Tax ID Validation                                      -->
+    <!-- POST /api/tax/validate                                         -->
+    <!-- Required: taxId, country                                       -->
+    <!-- Optional: taxIdType                                            -->
+    <!-- ============================================================== -->
+    <flow name="smartvm-tax-validate-flow">
+        <http:listener config-ref="HTTP_Listener_Config" path="/smartvm/tax/validate" method="POST" />
+
+        <ee:transform>
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    taxId: payload.taxId,
+    country: payload.country,
+    taxIdType: payload.taxIdType default null
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+
+        <http:request
+            config-ref="SmartVM_HTTP_Request_Config"
+            method="POST"
+            path="${smartvm.api.basePath}/tax/validate">
+        </http:request>
+
+        <ee:transform>
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    status: "success",
+    operation: "taxValidation",
+    result: payload
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+
+        <error-handler>
+            <on-error-propagate type="HTTP:CONNECTIVITY, HTTP:TIMEOUT">
+                <ee:transform>
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    status: "error",
+    operation: "taxValidation",
+    message: error.description
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+
+    <!-- ============================================================== -->
+    <!-- Flow 3: Bank Account Validation                                -->
+    <!-- POST /api/bank/validate                                        -->
+    <!-- Required: accountNumber, country                               -->
+    <!-- Optional: routingNumber, iban, bankCode                        -->
+    <!-- ============================================================== -->
+    <flow name="smartvm-bank-validate-flow">
+        <http:listener config-ref="HTTP_Listener_Config" path="/smartvm/bank/validate" method="POST" />
+
+        <ee:transform>
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    accountNumber: payload.accountNumber,
+    country: payload.country,
+    routingNumber: payload.routingNumber default null,
+    iban: payload.iban default null,
+    bankCode: payload.bankCode default null
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+
+        <http:request
+            config-ref="SmartVM_HTTP_Request_Config"
+            method="POST"
+            path="${smartvm.api.basePath}/bank/validate">
+        </http:request>
+
+        <ee:transform>
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    status: "success",
+    operation: "bankValidation",
+    result: payload
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+
+        <error-handler>
+            <on-error-propagate type="HTTP:CONNECTIVITY, HTTP:TIMEOUT">
+                <ee:transform>
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    status: "error",
+    operation: "bankValidation",
+    message: error.description
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+
+    <!-- ============================================================== -->
+    <!-- Flow 4: Business Registration Lookup                           -->
+    <!-- POST /api/businessregistration/lookup                          -->
+    <!-- Required: companyName, country                                 -->
+    <!-- Optional: registrationNumber, state                            -->
+    <!-- ============================================================== -->
+    <flow name="smartvm-business-registration-lookup-flow">
+        <http:listener config-ref="HTTP_Listener_Config" path="/smartvm/businessregistration/lookup" method="POST" />
+
+        <ee:transform>
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    companyName: payload.companyName,
+    country: payload.country,
+    registrationNumber: payload.registrationNumber default null,
+    state: payload.state default null
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+
+        <http:request
+            config-ref="SmartVM_HTTP_Request_Config"
+            method="POST"
+            path="${smartvm.api.basePath}/businessregistration/lookup">
+        </http:request>
+
+        <ee:transform>
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    status: "success",
+    operation: "businessRegistrationLookup",
+    result: payload
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+
+        <error-handler>
+            <on-error-propagate type="HTTP:CONNECTIVITY, HTTP:TIMEOUT">
+                <ee:transform>
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    status: "error",
+    operation: "businessRegistrationLookup",
+    message: error.description
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+
+    <!-- ============================================================== -->
+    <!-- Flow 5: Prohibited Party Screening                             -->
+    <!-- POST /api/prohibited/lookup                                    -->
+    <!-- Required: entityName                                           -->
+    <!-- Optional: entityType, country                                  -->
+    <!-- ============================================================== -->
+    <flow name="smartvm-prohibited-lookup-flow">
+        <http:listener config-ref="HTTP_Listener_Config" path="/smartvm/prohibited/lookup" method="POST" />
+
+        <ee:transform>
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    entityName: payload.entityName,
+    entityType: payload.entityType default null,
+    country: payload.country default null
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+
+        <http:request
+            config-ref="SmartVM_HTTP_Request_Config"
+            method="POST"
+            path="${smartvm.api.basePath}/prohibited/lookup">
+        </http:request>
+
+        <ee:transform>
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    status: "success",
+    operation: "prohibitedPartyScreening",
+    result: payload
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+
+        <error-handler>
+            <on-error-propagate type="HTTP:CONNECTIVITY, HTTP:TIMEOUT">
+                <ee:transform>
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    status: "error",
+    operation: "prohibitedPartyScreening",
+    message: error.description
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+
+    <!-- ============================================================== -->
+    <!-- Flow 6: Disqualified Directors Validation                      -->
+    <!-- POST /api/disqualifieddirectors/validate                       -->
+    <!-- Required: companyName, country                                 -->
+    <!-- Optional: registrationNumber                                   -->
+    <!-- ============================================================== -->
+    <flow name="smartvm-disqualified-directors-validate-flow">
+        <http:listener config-ref="HTTP_Listener_Config" path="/smartvm/disqualifieddirectors/validate" method="POST" />
+
+        <ee:transform>
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    companyName: payload.companyName,
+    country: payload.country,
+    registrationNumber: payload.registrationNumber default null
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+
+        <http:request
+            config-ref="SmartVM_HTTP_Request_Config"
+            method="POST"
+            path="${smartvm.api.basePath}/disqualifieddirectors/validate">
+        </http:request>
+
+        <ee:transform>
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    status: "success",
+    operation: "disqualifiedDirectorsValidation",
+    result: payload
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+
+        <error-handler>
+            <on-error-propagate type="HTTP:CONNECTIVITY, HTTP:TIMEOUT">
+                <ee:transform>
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    status: "error",
+    operation: "disqualifiedDirectorsValidation",
+    message: error.description
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+
+</mule>

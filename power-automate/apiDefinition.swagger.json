@@ -1,0 +1,421 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Intelligent Data",
+    "description": "Validate addresses, tax IDs, bank accounts, and screen against global sanctions lists via the apexanalytix Intelligent Data API.",
+    "version": "0.1.0",
+    "contact": {
+      "name": "apexanalytix",
+      "url": "https://portal.smartvmapi.com"
+    }
+  },
+  "host": "api.smartvmapi.com",
+  "basePath": "/",
+  "schemes": ["https"],
+  "consumes": ["application/json"],
+  "produces": ["application/json"],
+  "securityDefinitions": {
+    "apiKey": {
+      "type": "apiKey",
+      "name": "apikey",
+      "in": "header",
+      "description": "Your Intelligent Data API key (starts with \"svm\")"
+    }
+  },
+  "security": [{ "apiKey": [] }],
+  "paths": {
+    "/api/address/validate": {
+      "post": {
+        "operationId": "AddressValidation",
+        "summary": "Address Validation",
+        "description": "Validate and standardize a postal address",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["country"],
+              "properties": {
+                "addressLine1": {
+                  "type": "string",
+                  "x-ms-summary": "Address Line 1",
+                  "description": "Street address line 1",
+                  "x-ms-visibility": "important"
+                },
+                "addressLine2": {
+                  "type": "string",
+                  "x-ms-summary": "Address Line 2",
+                  "description": "Street address line 2 (optional)"
+                },
+                "city": {
+                  "type": "string",
+                  "x-ms-summary": "City",
+                  "x-ms-visibility": "important"
+                },
+                "state": {
+                  "type": "string",
+                  "x-ms-summary": "State",
+                  "x-ms-visibility": "important"
+                },
+                "postalCode": {
+                  "type": "string",
+                  "x-ms-summary": "Postal Code",
+                  "x-ms-visibility": "important"
+                },
+                "country": {
+                  "type": "string",
+                  "x-ms-summary": "Country",
+                  "description": "Country code (ISO2, ISO3, or full name)",
+                  "x-ms-visibility": "important"
+                },
+                "companyName": {
+                  "type": "string",
+                  "x-ms-summary": "Company Name"
+                },
+                "sourceUniqueId": {
+                  "type": "string",
+                  "x-ms-summary": "Reference ID",
+                  "description": "Your internal reference ID (optional)"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validation result",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "addressLine1": { "type": "string", "x-ms-summary": "Address Line 1" },
+                "city": { "type": "string", "x-ms-summary": "City" },
+                "state": { "type": "string", "x-ms-summary": "State" },
+                "postalCode": { "type": "string", "x-ms-summary": "Postal Code" },
+                "country": { "type": "string", "x-ms-summary": "Country" },
+                "status": { "type": "string", "x-ms-summary": "Status" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tax/validate": {
+      "post": {
+        "operationId": "TaxValidation",
+        "summary": "Tax Validation",
+        "description": "Validate a tax ID (VAT, TIN, GST, etc.)",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["entityName", "identityNumber", "identityNumberType", "country"],
+              "properties": {
+                "entityName": {
+                  "type": "string",
+                  "x-ms-summary": "Entity Name",
+                  "description": "Company or individual name",
+                  "x-ms-visibility": "important"
+                },
+                "identityNumber": {
+                  "type": "string",
+                  "x-ms-summary": "Tax ID Number",
+                  "description": "Tax identification number (e.g., VAT number, EIN, TIN)",
+                  "x-ms-visibility": "important"
+                },
+                "identityNumberType": {
+                  "type": "string",
+                  "x-ms-summary": "Tax ID Type",
+                  "description": "Type of tax ID",
+                  "enum": ["VAT", "TIN", "GST", "EIN", "Other"],
+                  "x-ms-visibility": "important"
+                },
+                "country": {
+                  "type": "string",
+                  "x-ms-summary": "Country",
+                  "description": "Country code (ISO2, e.g., DE, US, GB)",
+                  "x-ms-visibility": "important"
+                },
+                "sourceUniqueId": {
+                  "type": "string",
+                  "x-ms-summary": "Reference ID",
+                  "description": "Your internal reference ID (optional)"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validation result",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "entityName": { "type": "string", "x-ms-summary": "Entity Name" },
+                "identityNumber": { "type": "string", "x-ms-summary": "Tax ID Number" },
+                "country": { "type": "string", "x-ms-summary": "Country" },
+                "status": { "type": "string", "x-ms-summary": "Status" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bank/validate": {
+      "post": {
+        "operationId": "BankValidation",
+        "summary": "Bank Validation",
+        "description": "Validate a bank account, routing number, or IBAN",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["bankNumberType"],
+              "properties": {
+                "bankNumberType": {
+                  "type": "string",
+                  "x-ms-summary": "Bank Number Type",
+                  "enum": ["Routing", "IBAN", "SWIFT", "CLABE", "GIRO"],
+                  "x-ms-visibility": "important"
+                },
+                "bankCode": {
+                  "type": "string",
+                  "x-ms-summary": "Bank Code / Routing Number",
+                  "description": "Routing number, sort code, or bank code",
+                  "x-ms-visibility": "important"
+                },
+                "accountNumber": {
+                  "type": "string",
+                  "x-ms-summary": "Account Number",
+                  "x-ms-visibility": "important"
+                },
+                "iBAN": {
+                  "type": "string",
+                  "x-ms-summary": "IBAN"
+                },
+                "swift": {
+                  "type": "string",
+                  "x-ms-summary": "SWIFT/BIC"
+                },
+                "bankAccountHolder": {
+                  "type": "string",
+                  "x-ms-summary": "Account Holder Name"
+                },
+                "country": {
+                  "type": "string",
+                  "x-ms-summary": "Country",
+                  "description": "Country code (ISO2)"
+                },
+                "sourceUniqueId": {
+                  "type": "string",
+                  "x-ms-summary": "Reference ID"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validation result",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "bankNumberType": { "type": "string", "x-ms-summary": "Bank Number Type" },
+                "bankCode": { "type": "string", "x-ms-summary": "Bank Code" },
+                "country": { "type": "string", "x-ms-summary": "Country" },
+                "status": { "type": "string", "x-ms-summary": "Status" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/businessregistration/lookup": {
+      "post": {
+        "operationId": "BusinessLookup",
+        "summary": "Business Lookup",
+        "description": "Look up business registration details",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["entityName", "country"],
+              "properties": {
+                "entityName": {
+                  "type": "string",
+                  "x-ms-summary": "Entity Name",
+                  "description": "Company or business name to look up",
+                  "x-ms-visibility": "important"
+                },
+                "country": {
+                  "type": "string",
+                  "x-ms-summary": "Country",
+                  "description": "Country code (ISO2)",
+                  "x-ms-visibility": "important"
+                },
+                "state": {
+                  "type": "string",
+                  "x-ms-summary": "State",
+                  "description": "State or province (optional)"
+                },
+                "city": {
+                  "type": "string",
+                  "x-ms-summary": "City",
+                  "description": "City (optional)"
+                },
+                "sourceUniqueId": {
+                  "type": "string",
+                  "x-ms-summary": "Reference ID"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lookup result",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "entityName": { "type": "string", "x-ms-summary": "Entity Name" },
+                "country": { "type": "string", "x-ms-summary": "Country" },
+                "status": { "type": "string", "x-ms-summary": "Status" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/prohibited/lookup": {
+      "post": {
+        "operationId": "SanctionsScreening",
+        "summary": "Sanctions Screening",
+        "description": "Screen against 90+ global prohibited/watch lists (OFAC, FBI, Interpol)",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["companyName"],
+              "properties": {
+                "companyName": {
+                  "type": "string",
+                  "x-ms-summary": "Company Name",
+                  "description": "Company or entity name to screen",
+                  "x-ms-visibility": "important"
+                },
+                "firstName": {
+                  "type": "string",
+                  "x-ms-summary": "First Name",
+                  "description": "Individual first name (for person screening)"
+                },
+                "lastName": {
+                  "type": "string",
+                  "x-ms-summary": "Last Name",
+                  "description": "Individual last name (for person screening)"
+                },
+                "threshold": {
+                  "type": "number",
+                  "x-ms-summary": "Match Threshold",
+                  "description": "Fuzzy match threshold (0.0 = loose, 1.0 = exact)",
+                  "default": 0.8
+                },
+                "requestType": {
+                  "type": "string",
+                  "x-ms-summary": "Request Type",
+                  "enum": ["Initial", "Re-check"],
+                  "default": "Initial"
+                },
+                "sourceUniqueId": {
+                  "type": "string",
+                  "x-ms-summary": "Reference ID"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Screening result",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "companyName": { "type": "string", "x-ms-summary": "Company Name" },
+                "threshold": { "type": "number", "x-ms-summary": "Threshold" },
+                "status": { "type": "string", "x-ms-summary": "Status" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/disqualifieddirectors/validate": {
+      "post": {
+        "operationId": "DirectorCheck",
+        "summary": "Director Check",
+        "description": "Check if a person is a disqualified director",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["name", "country"],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "x-ms-summary": "Name",
+                  "description": "Full name of the person to check",
+                  "x-ms-visibility": "important"
+                },
+                "country": {
+                  "type": "string",
+                  "x-ms-summary": "Country",
+                  "description": "Country to check (currently UK, AU, NZ supported)",
+                  "enum": ["GB", "AU", "NZ"],
+                  "x-ms-visibility": "important"
+                },
+                "sourceUniqueId": {
+                  "type": "string",
+                  "x-ms-summary": "Reference ID"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Check result",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string", "x-ms-summary": "Name" },
+                "country": { "type": "string", "x-ms-summary": "Country" },
+                "status": { "type": "string", "x-ms-summary": "Status" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

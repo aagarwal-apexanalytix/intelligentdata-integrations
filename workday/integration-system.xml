@@ -1,0 +1,331 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Intelligent Data API - Workday EIB Configuration Template
+
+  apexanalytix Intelligent Data API (https://api.smartvmapi.com)
+
+  This template defines a Workday Enterprise Interface Builder (EIB) integration
+  system for validating supplier data against the Intelligent Data API.
+
+  Usage:
+    1. Import this template into Workday Studio or use it as a reference
+       when configuring integration systems via the Workday UI.
+    2. Replace placeholder values (YOUR_API_KEY_HERE, tenant ID, etc.)
+       with your actual configuration values.
+    3. Configure business process security policies to control access.
+-->
+<IntegrationSystemConfiguration xmlns="urn:com.workday/bsvc"
+                                 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                                 xsi:schemaLocation="urn:com.workday/bsvc integration.xsd">
+
+  <!-- ================================================================== -->
+  <!-- Integration System Definition                                       -->
+  <!-- ================================================================== -->
+  <IntegrationSystem>
+    <IntegrationSystemName>Intelligent Data API - Supplier Validation</IntegrationSystemName>
+    <IntegrationSystemID>INT_INTELLIGENTDATA_SUPPLIER_VALIDATION</IntegrationSystemID>
+    <Description>
+      Validates supplier master data (address, tax ID, bank account, business
+      registration, sanctions, disqualified directors) using the apexanalytix
+      Intelligent Data API.
+    </Description>
+    <Version>1.0</Version>
+    <Enabled>true</Enabled>
+  </IntegrationSystem>
+
+  <!-- ================================================================== -->
+  <!-- Integration Attributes (Secure Parameters)                          -->
+  <!-- ================================================================== -->
+  <IntegrationAttributes>
+    <Attribute>
+      <Name>api_base_url</Name>
+      <Value>https://api.smartvmapi.com</Value>
+      <Description>Base URL for the Intelligent Data API.</Description>
+      <Sensitive>false</Sensitive>
+    </Attribute>
+    <Attribute>
+      <Name>api_key</Name>
+      <Value>YOUR_API_KEY_HERE</Value>
+      <Description>
+        API key for authentication. Obtain from portal.smartvmapi.com.
+        Store as an encrypted attribute in production.
+      </Description>
+      <Sensitive>true</Sensitive>
+    </Attribute>
+    <Attribute>
+      <Name>timeout_seconds</Name>
+      <Value>30</Value>
+      <Description>HTTP request timeout in seconds.</Description>
+      <Sensitive>false</Sensitive>
+    </Attribute>
+  </IntegrationAttributes>
+
+  <!-- ================================================================== -->
+  <!-- REST Transport Configuration                                        -->
+  <!-- ================================================================== -->
+  <TransportConfiguration>
+    <Transport>
+      <Type>REST</Type>
+      <Protocol>HTTPS</Protocol>
+      <Host>api.smartvmapi.com</Host>
+      <Port>443</Port>
+      <Authentication>
+        <Type>Custom</Type>
+        <CustomHeaders>
+          <Header>
+            <Name>apikey</Name>
+            <Value>${api_key}</Value>
+          </Header>
+          <Header>
+            <Name>Content-Type</Name>
+            <Value>application/json</Value>
+          </Header>
+          <Header>
+            <Name>Accept</Name>
+            <Value>application/json</Value>
+          </Header>
+        </CustomHeaders>
+      </Authentication>
+      <TimeoutSeconds>${timeout_seconds}</TimeoutSeconds>
+    </Transport>
+  </TransportConfiguration>
+
+  <!-- ================================================================== -->
+  <!-- Service Operations (API Endpoints)                                  -->
+  <!-- ================================================================== -->
+  <ServiceOperations>
+
+    <!-- Address Validation -->
+    <Operation>
+      <Name>ValidateAddress</Name>
+      <Description>Validate a supplier's physical address.</Description>
+      <Endpoint>/api/address/validate</Endpoint>
+      <HttpMethod>POST</HttpMethod>
+      <RequestTemplate>
+        <![CDATA[
+        {
+          "addressLine1": "${supplier.address_line_1}",
+          "addressLine2": "${supplier.address_line_2}",
+          "city": "${supplier.city}",
+          "state": "${supplier.state_province}",
+          "postalCode": "${supplier.postal_code}",
+          "country": "${supplier.country_iso}"
+        }
+        ]]>
+      </RequestTemplate>
+      <ResponseMapping>
+        <Field source="$.valid" target="custom.address_valid" type="Boolean" />
+        <Field source="$.standardizedAddress" target="custom.address_standardized" type="Text" />
+        <Field source="$.confidence" target="custom.address_confidence" type="Numeric" />
+        <Field source="$" target="custom.address_raw_response" type="Text" />
+      </ResponseMapping>
+    </Operation>
+
+    <!-- Tax ID Validation -->
+    <Operation>
+      <Name>ValidateTaxId</Name>
+      <Description>Validate a supplier's tax identification number.</Description>
+      <Endpoint>/api/tax/validate</Endpoint>
+      <HttpMethod>POST</HttpMethod>
+      <RequestTemplate>
+        <![CDATA[
+        {
+          "taxId": "${supplier.tax_id}",
+          "country": "${supplier.country_iso}",
+          "taxIdType": "${supplier.tax_id_type}"
+        }
+        ]]>
+      </RequestTemplate>
+      <ResponseMapping>
+        <Field source="$.valid" target="custom.tax_id_valid" type="Boolean" />
+        <Field source="$.taxIdType" target="custom.tax_id_type_resolved" type="Text" />
+        <Field source="$" target="custom.tax_raw_response" type="Text" />
+      </ResponseMapping>
+    </Operation>
+
+    <!-- Bank Account Validation -->
+    <Operation>
+      <Name>ValidateBankAccount</Name>
+      <Description>Validate a supplier's bank account details.</Description>
+      <Endpoint>/api/bank/validate</Endpoint>
+      <HttpMethod>POST</HttpMethod>
+      <RequestTemplate>
+        <![CDATA[
+        {
+          "accountNumber": "${supplier.bank_account_number}",
+          "country": "${supplier.country_iso}",
+          "routingNumber": "${supplier.bank_routing_number}",
+          "iban": "${supplier.bank_iban}",
+          "bankCode": "${supplier.bank_code}"
+        }
+        ]]>
+      </RequestTemplate>
+      <ResponseMapping>
+        <Field source="$.valid" target="custom.bank_valid" type="Boolean" />
+        <Field source="$.bankName" target="custom.bank_name_resolved" type="Text" />
+        <Field source="$" target="custom.bank_raw_response" type="Text" />
+      </ResponseMapping>
+    </Operation>
+
+    <!-- Business Registration Lookup -->
+    <Operation>
+      <Name>LookupBusinessRegistration</Name>
+      <Description>Look up a supplier's business registration details.</Description>
+      <Endpoint>/api/businessregistration/lookup</Endpoint>
+      <HttpMethod>POST</HttpMethod>
+      <RequestTemplate>
+        <![CDATA[
+        {
+          "companyName": "${supplier.company_name}",
+          "country": "${supplier.country_iso}",
+          "registrationNumber": "${supplier.registration_number}",
+          "state": "${supplier.state_province}"
+        }
+        ]]>
+      </RequestTemplate>
+      <ResponseMapping>
+        <Field source="$.found" target="custom.registration_found" type="Boolean" />
+        <Field source="$.registrationNumber" target="custom.registration_number_resolved" type="Text" />
+        <Field source="$.status" target="custom.registration_status" type="Text" />
+        <Field source="$" target="custom.registration_raw_response" type="Text" />
+      </ResponseMapping>
+    </Operation>
+
+    <!-- Prohibited Party Screening -->
+    <Operation>
+      <Name>CheckProhibitedParties</Name>
+      <Description>Screen a supplier against global sanctions and prohibited party lists.</Description>
+      <Endpoint>/api/prohibited/lookup</Endpoint>
+      <HttpMethod>POST</HttpMethod>
+      <RequestTemplate>
+        <![CDATA[
+        {
+          "entityName": "${supplier.company_name}",
+          "entityType": "organization",
+          "country": "${supplier.country_iso}"
+        }
+        ]]>
+      </RequestTemplate>
+      <ResponseMapping>
+        <Field source="$.matched" target="custom.sanctions_matched" type="Boolean" />
+        <Field source="$.matches" target="custom.sanctions_matches" type="Text" />
+        <Field source="$" target="custom.sanctions_raw_response" type="Text" />
+      </ResponseMapping>
+    </Operation>
+
+    <!-- Disqualified Directors Check -->
+    <Operation>
+      <Name>CheckDisqualifiedDirectors</Name>
+      <Description>Check if any directors of a supplier company are disqualified.</Description>
+      <Endpoint>/api/disqualifieddirectors/validate</Endpoint>
+      <HttpMethod>POST</HttpMethod>
+      <RequestTemplate>
+        <![CDATA[
+        {
+          "companyName": "${supplier.company_name}",
+          "country": "${supplier.country_iso}",
+          "registrationNumber": "${supplier.registration_number}"
+        }
+        ]]>
+      </RequestTemplate>
+      <ResponseMapping>
+        <Field source="$.found" target="custom.disqualified_directors_found" type="Boolean" />
+        <Field source="$.directors" target="custom.disqualified_directors_list" type="Text" />
+        <Field source="$" target="custom.disqualified_directors_raw_response" type="Text" />
+      </ResponseMapping>
+    </Operation>
+
+  </ServiceOperations>
+
+  <!-- ================================================================== -->
+  <!-- Document Transformation Template                                    -->
+  <!-- ================================================================== -->
+  <DocumentTransformation>
+    <Name>SupplierValidationTransform</Name>
+    <Description>
+      Transforms Workday Supplier data into the request format expected by
+      the Intelligent Data API and maps responses back to Workday custom fields.
+    </Description>
+
+    <!-- Input: Workday Supplier business object fields -->
+    <InputMapping>
+      <Field workdayField="Supplier.Supplier_Name" variable="supplier.company_name" />
+      <Field workdayField="Supplier.Address_Data.Address_Line_1" variable="supplier.address_line_1" />
+      <Field workdayField="Supplier.Address_Data.Address_Line_2" variable="supplier.address_line_2" />
+      <Field workdayField="Supplier.Address_Data.Municipality" variable="supplier.city" />
+      <Field workdayField="Supplier.Address_Data.Region" variable="supplier.state_province" />
+      <Field workdayField="Supplier.Address_Data.Postal_Code" variable="supplier.postal_code" />
+      <Field workdayField="Supplier.Address_Data.Country_ISO_Code" variable="supplier.country_iso" />
+      <Field workdayField="Supplier.Tax_ID" variable="supplier.tax_id" />
+      <Field workdayField="Supplier.Tax_ID_Type" variable="supplier.tax_id_type" />
+      <Field workdayField="Supplier.Bank_Account.Account_Number" variable="supplier.bank_account_number" />
+      <Field workdayField="Supplier.Bank_Account.Routing_Number" variable="supplier.bank_routing_number" />
+      <Field workdayField="Supplier.Bank_Account.IBAN" variable="supplier.bank_iban" />
+      <Field workdayField="Supplier.Bank_Account.Bank_Code" variable="supplier.bank_code" />
+      <Field workdayField="Supplier.Registration_Number" variable="supplier.registration_number" />
+    </InputMapping>
+
+    <!-- Output: write results to Workday custom objects / fields -->
+    <OutputMapping>
+      <Field variable="custom.address_valid" workdayField="Supplier.Custom.Address_Validated" />
+      <Field variable="custom.address_standardized" workdayField="Supplier.Custom.Address_Standardized" />
+      <Field variable="custom.address_confidence" workdayField="Supplier.Custom.Address_Confidence_Score" />
+      <Field variable="custom.tax_id_valid" workdayField="Supplier.Custom.Tax_ID_Validated" />
+      <Field variable="custom.bank_valid" workdayField="Supplier.Custom.Bank_Account_Validated" />
+      <Field variable="custom.bank_name_resolved" workdayField="Supplier.Custom.Bank_Name" />
+      <Field variable="custom.registration_found" workdayField="Supplier.Custom.Registration_Found" />
+      <Field variable="custom.registration_status" workdayField="Supplier.Custom.Registration_Status" />
+      <Field variable="custom.sanctions_matched" workdayField="Supplier.Custom.Sanctions_Matched" />
+      <Field variable="custom.disqualified_directors_found" workdayField="Supplier.Custom.Disqualified_Directors_Found" />
+      <Field variable="custom.address_raw_response" workdayField="Supplier.Custom.ID_Address_Response" />
+      <Field variable="custom.tax_raw_response" workdayField="Supplier.Custom.ID_Tax_Response" />
+      <Field variable="custom.bank_raw_response" workdayField="Supplier.Custom.ID_Bank_Response" />
+      <Field variable="custom.registration_raw_response" workdayField="Supplier.Custom.ID_Registration_Response" />
+      <Field variable="custom.sanctions_raw_response" workdayField="Supplier.Custom.ID_Sanctions_Response" />
+      <Field variable="custom.disqualified_directors_raw_response" workdayField="Supplier.Custom.ID_Directors_Response" />
+    </OutputMapping>
+  </DocumentTransformation>
+
+  <!-- ================================================================== -->
+  <!-- Integration Sequence (Execution Order)                              -->
+  <!-- ================================================================== -->
+  <IntegrationSequence>
+    <Description>
+      Default sequence: run all validations for each supplier record.
+      Individual operations can be enabled/disabled per business process.
+    </Description>
+    <Steps>
+      <Step order="1" operation="ValidateAddress" enabled="true" continueOnError="true" />
+      <Step order="2" operation="ValidateTaxId" enabled="true" continueOnError="true" />
+      <Step order="3" operation="ValidateBankAccount" enabled="true" continueOnError="true" />
+      <Step order="4" operation="LookupBusinessRegistration" enabled="true" continueOnError="true" />
+      <Step order="5" operation="CheckProhibitedParties" enabled="true" continueOnError="false" />
+      <Step order="6" operation="CheckDisqualifiedDirectors" enabled="true" continueOnError="true" />
+    </Steps>
+  </IntegrationSequence>
+
+  <!-- ================================================================== -->
+  <!-- Error Handling                                                       -->
+  <!-- ================================================================== -->
+  <ErrorHandling>
+    <RetryPolicy>
+      <MaxRetries>2</MaxRetries>
+      <RetryIntervalSeconds>5</RetryIntervalSeconds>
+      <RetryOnHttpStatus>429,500,502,503,504</RetryOnHttpStatus>
+    </RetryPolicy>
+    <Notifications>
+      <OnFailure>
+        <NotificationType>Email</NotificationType>
+        <Recipients>integration-admin@example.com</Recipients>
+        <Subject>Intelligent Data API Integration Failure</Subject>
+      </OnFailure>
+    </Notifications>
+    <Logging>
+      <Level>INFO</Level>
+      <LogRequests>true</LogRequests>
+      <LogResponses>true</LogResponses>
+      <MaskSensitiveFields>true</MaskSensitiveFields>
+    </Logging>
+  </ErrorHandling>
+
+</IntegrationSystemConfiguration>

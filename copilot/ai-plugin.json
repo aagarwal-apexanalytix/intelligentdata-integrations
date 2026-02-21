@@ -1,0 +1,53 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.2/schema.json",
+  "schema_version": "v2.2",
+  "name_for_human": "Intelligent Data API",
+  "description_for_human": "Validate addresses, tax IDs, bank accounts; look up business registrations; screen for sanctions and disqualified directors.",
+  "namespace": "intelligentdata",
+  "runtimes": [
+    {
+      "type": "OpenApi",
+      "auth": {
+        "type": "ApiKeyPluginVault",
+        "reference_id": "intelligentdata_apikey"
+      },
+      "spec": {
+        "url": "openapi.json"
+      },
+      "run_for_functions": [
+        "AddressValidation",
+        "TaxIdValidation",
+        "BankAccountValidation",
+        "BusinessRegistrationLookup",
+        "SanctionsScreening",
+        "DisqualifiedDirectorsCheck"
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "AddressValidation",
+      "description": "Validate and standardize a postal address"
+    },
+    {
+      "name": "TaxIdValidation",
+      "description": "Validate a tax identification number"
+    },
+    {
+      "name": "BankAccountValidation",
+      "description": "Verify bank account details"
+    },
+    {
+      "name": "BusinessRegistrationLookup",
+      "description": "Look up official business registration data"
+    },
+    {
+      "name": "SanctionsScreening",
+      "description": "Screen against global sanctions lists"
+    },
+    {
+      "name": "DisqualifiedDirectorsCheck",
+      "description": "Check for disqualified directors"
+    }
+  ]
+}

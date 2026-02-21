@@ -1,0 +1,29 @@
+{
+  "name": "apiKey",
+  "label": "Intelligent Data API Key",
+  "type": "basic",
+  "parameters": [
+    {
+      "name": "apiKey",
+      "label": "API Key",
+      "type": "text",
+      "required": true,
+      "help": "Your Intelligent Data API key (starts with \"svm\"). Find it in your portal dashboard."
+    },
+    {
+      "name": "baseUrl",
+      "label": "Base URL",
+      "type": "text",
+      "default": "https://api.smartvmapi.com",
+      "required": true,
+      "help": "API base URL. Change only if using a private instance."
+    }
+  ],
+  "test": {
+    "url": "{{parameters.baseUrl}}/healthz",
+    "method": "GET",
+    "headers": {
+      "apikey": "{{parameters.apiKey}}"
+    }
+  }
+}

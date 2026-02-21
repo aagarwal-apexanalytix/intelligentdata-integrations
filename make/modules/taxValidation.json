@@ -1,0 +1,47 @@
+{
+  "name": "taxValidation",
+  "label": "Tax Validation",
+  "description": "Validate a tax ID (VAT, TIN, GST, etc.)",
+  "connection": "apiKey",
+  "actionType": "action",
+  "parameters": [
+    { "name": "entityName", "label": "Entity Name", "type": "text", "required": true, "help": "Company or individual name" },
+    { "name": "identityNumber", "label": "Tax ID Number", "type": "text", "required": true, "help": "Tax identification number (e.g., VAT number, EIN, TIN)" },
+    {
+      "name": "identityNumberType",
+      "label": "Tax ID Type",
+      "type": "select",
+      "required": true,
+      "default": "VAT",
+      "options": [
+        { "label": "VAT", "value": "VAT" },
+        { "label": "TIN", "value": "TIN" },
+        { "label": "GST", "value": "GST" },
+        { "label": "EIN", "value": "EIN" },
+        { "label": "Other", "value": "Other" }
+      ]
+    },
+    { "name": "country", "label": "Country", "type": "text", "required": true, "help": "Country code (ISO2, e.g., DE, US, GB)" },
+    { "name": "sourceUniqueId", "label": "Reference ID", "type": "text", "help": "Your internal reference ID (optional)" }
+  ],
+  "url": "{{connection.baseUrl}}/api/tax/validate",
+  "method": "POST",
+  "headers": {
+    "apikey": "{{connection.apiKey}}",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "entityName": "{{parameters.entityName}}",
+    "identityNumber": "{{parameters.identityNumber}}",
+    "identityNumberType": "{{parameters.identityNumberType}}",
+    "country": "{{parameters.country}}",
+    "requestedByClient": "make",
+    "sourceUniqueId": "{{parameters.sourceUniqueId}}"
+  },
+  "expect": [
+    { "name": "entityName", "label": "Entity Name", "type": "text" },
+    { "name": "identityNumber", "label": "Tax ID Number", "type": "text" },
+    { "name": "country", "label": "Country", "type": "text" },
+    { "name": "status", "label": "Status", "type": "text" }
+  ]
+}

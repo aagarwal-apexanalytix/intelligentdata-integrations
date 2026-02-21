@@ -1,0 +1,41 @@
+{
+  "name": "directorCheck",
+  "label": "Director Check",
+  "description": "Check if a person is a disqualified director",
+  "connection": "apiKey",
+  "actionType": "action",
+  "parameters": [
+    { "name": "name", "label": "Name", "type": "text", "required": true, "help": "Full name of the person to check" },
+    {
+      "name": "country",
+      "label": "Country",
+      "type": "select",
+      "required": true,
+      "default": "GB",
+      "options": [
+        { "label": "United Kingdom", "value": "GB" },
+        { "label": "Australia", "value": "AU" },
+        { "label": "New Zealand", "value": "NZ" }
+      ],
+      "help": "Country to check (currently UK, AU, NZ supported)"
+    },
+    { "name": "sourceUniqueId", "label": "Reference ID", "type": "text", "help": "Your internal reference ID (optional)" }
+  ],
+  "url": "{{connection.baseUrl}}/api/disqualifieddirectors/validate",
+  "method": "POST",
+  "headers": {
+    "apikey": "{{connection.apiKey}}",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "name": "{{parameters.name}}",
+    "country": "{{parameters.country}}",
+    "requestedByClient": "make",
+    "sourceUniqueId": "{{parameters.sourceUniqueId}}"
+  },
+  "expect": [
+    { "name": "name", "label": "Name", "type": "text" },
+    { "name": "country", "label": "Country", "type": "text" },
+    { "name": "status", "label": "Status", "type": "text" }
+  ]
+}

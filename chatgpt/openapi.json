@@ -1,0 +1,430 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Intelligent Data API",
+    "description": "Real-time validation, enrichment, and risk analytics for supplier and vendor data. Validate addresses, tax IDs, bank accounts; look up business registrations; screen for sanctions and disqualified directors.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "apexanalytix",
+      "email": "support@apexanalytix.com",
+      "url": "https://portal.smartvmapi.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.smartvmapi.com"
+    }
+  ],
+  "security": [
+    {
+      "apiKey": []
+    }
+  ],
+  "paths": {
+    "/api/address/validate": {
+      "post": {
+        "operationId": "AddressValidation",
+        "summary": "Validate and standardize a postal address",
+        "description": "Validates a postal address and returns the standardized form with a confidence score. Supports addresses worldwide. The country field should be an ISO 3166-1 alpha-2 code (e.g., US, GB, DE).",
+        "x-openai-isConsequential": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "addressLine1": {
+                    "type": "string",
+                    "description": "Primary street address line (e.g., '123 Main St')"
+                  },
+                  "addressLine2": {
+                    "type": "string",
+                    "description": "Secondary address line — suite, apartment, building (optional)"
+                  },
+                  "city": {
+                    "type": "string",
+                    "description": "City or locality name"
+                  },
+                  "state": {
+                    "type": "string",
+                    "description": "State, province, or region (optional for some countries)"
+                  },
+                  "postalCode": {
+                    "type": "string",
+                    "description": "Postal or ZIP code (optional for some countries)"
+                  },
+                  "country": {
+                    "type": "string",
+                    "description": "ISO 3166-1 alpha-2 country code (e.g., US, GB, DE, FR)"
+                  }
+                },
+                "required": ["addressLine1", "city", "country"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "isValid": {
+                      "type": "boolean",
+                      "description": "Whether the address is valid"
+                    },
+                    "confidenceScore": {
+                      "type": "number",
+                      "description": "Confidence score from 0 to 1"
+                    },
+                    "standardizedAddress": {
+                      "type": "object",
+                      "description": "The corrected and standardized address fields"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tax/validate": {
+      "post": {
+        "operationId": "TaxIdValidation",
+        "summary": "Validate a tax identification number",
+        "description": "Validates a tax identification number (TIN, VAT, EIN, etc.) against official registries. Supports 100+ countries. Returns the registered entity name when available.",
+        "x-openai-isConsequential": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "taxId": {
+                    "type": "string",
+                    "description": "The tax identification number to validate (e.g., '12-3456789' for US EIN)"
+                  },
+                  "country": {
+                    "type": "string",
+                    "description": "ISO 3166-1 alpha-2 country code (e.g., US, GB, DE)"
+                  },
+                  "taxIdType": {
+                    "type": "string",
+                    "description": "Type of tax ID (e.g., 'EIN', 'VAT', 'TIN') — auto-detected if omitted"
+                  }
+                },
+                "required": ["taxId", "country"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "isValid": {
+                      "type": "boolean",
+                      "description": "Whether the tax ID is valid"
+                    },
+                    "taxIdType": {
+                      "type": "string",
+                      "description": "Detected or confirmed tax ID type"
+                    },
+                    "country": {
+                      "type": "string",
+                      "description": "Country code"
+                    },
+                    "registeredName": {
+                      "type": "string",
+                      "description": "Business name registered to this tax ID"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bank/validate": {
+      "post": {
+        "operationId": "BankAccountValidation",
+        "summary": "Verify bank account details",
+        "description": "Validates bank account details including IBAN, routing numbers, and account numbers. Verifies the bank exists and the account format is correct.",
+        "x-openai-isConsequential": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accountNumber": {
+                    "type": "string",
+                    "description": "Bank account number"
+                  },
+                  "country": {
+                    "type": "string",
+                    "description": "ISO 3166-1 alpha-2 country code"
+                  },
+                  "routingNumber": {
+                    "type": "string",
+                    "description": "Routing/sort code (US ABA, UK sort code, etc.)"
+                  },
+                  "iban": {
+                    "type": "string",
+                    "description": "International Bank Account Number (if available, use instead of accountNumber)"
+                  },
+                  "bankCode": {
+                    "type": "string",
+                    "description": "Bank/SWIFT/BIC code"
+                  }
+                },
+                "required": ["accountNumber", "country"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "isValid": {
+                      "type": "boolean",
+                      "description": "Whether the bank account details are valid"
+                    },
+                    "bankName": {
+                      "type": "string",
+                      "description": "Name of the bank"
+                    },
+                    "accountType": {
+                      "type": "string",
+                      "description": "Type of account (checking, savings, etc.)"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/businessregistration/lookup": {
+      "post": {
+        "operationId": "BusinessRegistrationLookup",
+        "summary": "Look up official business registration data",
+        "description": "Searches official company registries to retrieve registration details including status, registered address, and incorporation date. Search by company name or registration number.",
+        "x-openai-isConsequential": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "companyName": {
+                    "type": "string",
+                    "description": "Company or business name to look up"
+                  },
+                  "country": {
+                    "type": "string",
+                    "description": "ISO 3166-1 alpha-2 country code"
+                  },
+                  "registrationNumber": {
+                    "type": "string",
+                    "description": "Official registration/incorporation number (if known)"
+                  },
+                  "state": {
+                    "type": "string",
+                    "description": "State or province for US/CA lookups"
+                  }
+                },
+                "required": ["companyName", "country"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lookup result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "found": {
+                      "type": "boolean",
+                      "description": "Whether a matching registration was found"
+                    },
+                    "companyName": {
+                      "type": "string",
+                      "description": "Official registered company name"
+                    },
+                    "registrationNumber": {
+                      "type": "string",
+                      "description": "Official registration number"
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "Registration status (active, dissolved, etc.)"
+                    },
+                    "address": {
+                      "type": "object",
+                      "description": "Registered address"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/prohibited/lookup": {
+      "post": {
+        "operationId": "SanctionsScreening",
+        "summary": "Screen an entity against global sanctions lists",
+        "description": "Screens a person or organization against global sanctions and prohibited party lists including OFAC SDN, EU Consolidated, UN Security Council, and more. Returns any matches found.",
+        "x-openai-isConsequential": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "entityName": {
+                    "type": "string",
+                    "description": "Name of the person or organization to screen"
+                  },
+                  "entityType": {
+                    "type": "string",
+                    "description": "Type of entity: 'individual' or 'organization'"
+                  },
+                  "country": {
+                    "type": "string",
+                    "description": "ISO 3166-1 alpha-2 country code (narrows search)"
+                  }
+                },
+                "required": ["entityName"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Screening result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "hasMatches": {
+                      "type": "boolean",
+                      "description": "Whether any sanctions matches were found"
+                    },
+                    "matches": {
+                      "type": "array",
+                      "description": "List of matching sanctions entries",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "screenedLists": {
+                      "type": "array",
+                      "description": "Which sanctions lists were checked",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/disqualifieddirectors/validate": {
+      "post": {
+        "operationId": "DisqualifiedDirectorsCheck",
+        "summary": "Check for disqualified directors",
+        "description": "Screens company directors against disqualified director databases. Identifies individuals who have been banned from serving as company directors due to misconduct.",
+        "x-openai-isConsequential": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "companyName": {
+                    "type": "string",
+                    "description": "Company name to check directors for"
+                  },
+                  "country": {
+                    "type": "string",
+                    "description": "ISO 3166-1 alpha-2 country code"
+                  },
+                  "registrationNumber": {
+                    "type": "string",
+                    "description": "Company registration number (improves accuracy)"
+                  }
+                },
+                "required": ["companyName", "country"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Check result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "hasDisqualified": {
+                      "type": "boolean",
+                      "description": "Whether any disqualified directors were found"
+                    },
+                    "directors": {
+                      "type": "array",
+                      "description": "List of directors with disqualification status",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKey": {
+        "type": "apiKey",
+        "name": "apikey",
+        "in": "header",
+        "description": "Your Intelligent Data API key (starts with 'svm')"
+      }
+    }
+  }
+}

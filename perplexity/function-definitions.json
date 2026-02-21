@@ -1,0 +1,176 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "validate_address",
+      "description": "Validate and standardize a postal address. Returns whether the address is valid, a confidence score, and the standardized form.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "addressLine1": {
+            "type": "string",
+            "description": "Primary street address (e.g., '123 Main St')"
+          },
+          "addressLine2": {
+            "type": "string",
+            "description": "Secondary address line — suite, apartment, building"
+          },
+          "city": {
+            "type": "string",
+            "description": "City or locality name"
+          },
+          "state": {
+            "type": "string",
+            "description": "State, province, or region"
+          },
+          "postalCode": {
+            "type": "string",
+            "description": "Postal or ZIP code"
+          },
+          "country": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2 country code (e.g., US, GB, DE)"
+          }
+        },
+        "required": ["addressLine1", "city", "country"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "validate_tax_id",
+      "description": "Validate a tax identification number (TIN, VAT, EIN, etc.) against official registries. Supports 100+ countries.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "taxId": {
+            "type": "string",
+            "description": "Tax identification number to validate"
+          },
+          "country": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2 country code"
+          },
+          "taxIdType": {
+            "type": "string",
+            "description": "Type of tax ID (e.g., 'EIN', 'VAT') — auto-detected if omitted"
+          }
+        },
+        "required": ["taxId", "country"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "validate_bank_account",
+      "description": "Verify bank account details including IBAN, routing numbers, and account numbers.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "accountNumber": {
+            "type": "string",
+            "description": "Bank account number"
+          },
+          "country": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2 country code"
+          },
+          "routingNumber": {
+            "type": "string",
+            "description": "Routing/sort code"
+          },
+          "iban": {
+            "type": "string",
+            "description": "International Bank Account Number"
+          },
+          "bankCode": {
+            "type": "string",
+            "description": "Bank/SWIFT/BIC code"
+          }
+        },
+        "required": ["accountNumber", "country"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "lookup_business",
+      "description": "Look up official business registration data from government registries. Search by company name or registration number.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "companyName": {
+            "type": "string",
+            "description": "Company or business name to look up"
+          },
+          "country": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2 country code"
+          },
+          "registrationNumber": {
+            "type": "string",
+            "description": "Official registration number (if known)"
+          },
+          "state": {
+            "type": "string",
+            "description": "State or province for US/CA lookups"
+          }
+        },
+        "required": ["companyName", "country"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "check_sanctions",
+      "description": "Screen a person or organization against global sanctions lists including OFAC SDN, EU Consolidated, and UN Security Council.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "entityName": {
+            "type": "string",
+            "description": "Name of the person or organization to screen"
+          },
+          "entityType": {
+            "type": "string",
+            "description": "Type of entity: 'individual' or 'organization'"
+          },
+          "country": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2 country code"
+          }
+        },
+        "required": ["entityName"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "check_directors",
+      "description": "Check company directors against disqualified director databases.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "companyName": {
+            "type": "string",
+            "description": "Company name to check directors for"
+          },
+          "country": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2 country code"
+          },
+          "registrationNumber": {
+            "type": "string",
+            "description": "Company registration number"
+          }
+        },
+        "required": ["companyName", "country"]
+      }
+    }
+  }
+]

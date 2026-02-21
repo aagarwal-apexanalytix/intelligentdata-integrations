@@ -1,0 +1,325 @@
+{
+  "$schema": "https://api.coupa.com/schemas/integration/v2",
+  "integration": {
+    "name": "apexanalytix-intelligent-data",
+    "displayName": "apexanalytix Intelligent Data API",
+    "description": "Supplier data validation and enrichment via the apexanalytix Intelligent Data API. Validates addresses, tax IDs, bank accounts, business registrations, sanctions screening, and disqualified directors.",
+    "version": "1.0.0",
+    "vendor": "apexanalytix",
+    "category": "Supplier Data Enrichment",
+    "documentationUrl": "https://portal.smartvmapi.com/docs",
+    "supportUrl": "https://portal.smartvmapi.com/support"
+  },
+
+  "connection": {
+    "baseUrl": "https://api.smartvmapi.com",
+    "authType": "custom_header",
+    "headers": {
+      "apikey": "{{connection.api_key}}",
+      "Content-Type": "application/json",
+      "Accept": "application/json"
+    },
+    "testEndpoint": {
+      "method": "POST",
+      "path": "/api/address/validate",
+      "body": {
+        "addressLine1": "1 Infinite Loop",
+        "city": "Cupertino",
+        "country": "US"
+      },
+      "expectedStatus": [200]
+    },
+    "connectionFields": [
+      {
+        "name": "api_key",
+        "label": "API Key",
+        "type": "password",
+        "required": true,
+        "helpText": "Your Intelligent Data API key (starts with 'svm'). Obtain from https://portal.smartvmapi.com"
+      }
+    ]
+  },
+
+  "externalDataSource": {
+    "type": "SupplierDataEnrichment",
+    "triggerEvents": [
+      "supplier.created",
+      "supplier.updated",
+      "supplier.information_request.submitted",
+      "supplier.onboarding.completed"
+    ],
+    "batchSupport": false,
+    "asyncMode": {
+      "enabled": true,
+      "callbackUrl": "{{instance.base_url}}/api/data_enrichment/callbacks/{{integration.id}}",
+      "timeoutSeconds": 120
+    }
+  },
+
+  "endpoints": [
+    {
+      "id": "validate_address",
+      "name": "Address Validation",
+      "method": "POST",
+      "path": "/api/address/validate",
+      "description": "Validate and standardize supplier postal addresses",
+      "request": {
+        "contentType": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["addressLine1", "city", "country"],
+          "properties": {
+            "addressLine1": { "type": "string", "description": "Street address line 1" },
+            "addressLine2": { "type": "string", "description": "Street address line 2" },
+            "city": { "type": "string", "description": "City name" },
+            "state": { "type": "string", "description": "State or province code" },
+            "postalCode": { "type": "string", "description": "Postal or ZIP code" },
+            "country": { "type": "string", "description": "ISO 3166-1 alpha-2 country code" }
+          }
+        }
+      }
+    },
+    {
+      "id": "validate_tax",
+      "name": "Tax ID Validation",
+      "method": "POST",
+      "path": "/api/tax/validate",
+      "description": "Validate a supplier tax identification number",
+      "request": {
+        "contentType": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["taxId", "country"],
+          "properties": {
+            "taxId": { "type": "string", "description": "Tax identification number" },
+            "country": { "type": "string", "description": "ISO 3166-1 alpha-2 country code" },
+            "taxIdType": { "type": "string", "description": "Tax ID type (e.g., EIN, VAT, TIN)" }
+          }
+        }
+      }
+    },
+    {
+      "id": "validate_bank",
+      "name": "Bank Account Validation",
+      "method": "POST",
+      "path": "/api/bank/validate",
+      "description": "Verify supplier bank account details",
+      "request": {
+        "contentType": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["accountNumber", "country"],
+          "properties": {
+            "accountNumber": { "type": "string", "description": "Bank account number" },
+            "country": { "type": "string", "description": "ISO 3166-1 alpha-2 country code" },
+            "routingNumber": { "type": "string", "description": "ABA routing transit number" },
+            "iban": { "type": "string", "description": "International Bank Account Number" },
+            "bankCode": { "type": "string", "description": "Bank or SWIFT/BIC code" }
+          }
+        }
+      }
+    },
+    {
+      "id": "lookup_business",
+      "name": "Business Registration Lookup",
+      "method": "POST",
+      "path": "/api/businessregistration/lookup",
+      "description": "Look up official business registration data for a supplier",
+      "request": {
+        "contentType": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["companyName", "country"],
+          "properties": {
+            "companyName": { "type": "string", "description": "Legal company name" },
+            "country": { "type": "string", "description": "ISO 3166-1 alpha-2 country code" },
+            "registrationNumber": { "type": "string", "description": "Company registration or incorporation number" },
+            "state": { "type": "string", "description": "State or province code" }
+          }
+        }
+      }
+    },
+    {
+      "id": "check_sanctions",
+      "name": "Prohibited Party Screening",
+      "method": "POST",
+      "path": "/api/prohibited/lookup",
+      "description": "Screen a supplier against global sanctions and prohibited party lists",
+      "request": {
+        "contentType": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["entityName"],
+          "properties": {
+            "entityName": { "type": "string", "description": "Name of the entity to screen" },
+            "entityType": { "type": "string", "description": "Entity type (e.g., individual, organization)" },
+            "country": { "type": "string", "description": "ISO 3166-1 alpha-2 country code filter" }
+          }
+        }
+      }
+    },
+    {
+      "id": "check_directors",
+      "name": "Disqualified Directors Check",
+      "method": "POST",
+      "path": "/api/disqualifieddirectors/validate",
+      "description": "Check for disqualified directors associated with a supplier",
+      "request": {
+        "contentType": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["companyName", "country"],
+          "properties": {
+            "companyName": { "type": "string", "description": "Legal company name" },
+            "country": { "type": "string", "description": "ISO 3166-1 alpha-2 country code" },
+            "registrationNumber": { "type": "string", "description": "Company registration number" }
+          }
+        }
+      }
+    }
+  ],
+
+  "fieldMappings": {
+    "supplierToAddress": {
+      "description": "Map Coupa Supplier fields to Address Validation request",
+      "mappings": [
+        { "source": "supplier.street1", "target": "addressLine1", "required": true },
+        { "source": "supplier.street2", "target": "addressLine2" },
+        { "source": "supplier.city", "target": "city", "required": true },
+        { "source": "supplier.state", "target": "state" },
+        { "source": "supplier.postal_code", "target": "postalCode" },
+        { "source": "supplier.country.code", "target": "country", "required": true }
+      ]
+    },
+    "supplierToTax": {
+      "description": "Map Coupa Supplier fields to Tax ID Validation request",
+      "mappings": [
+        { "source": "supplier.tax_id", "target": "taxId", "required": true },
+        { "source": "supplier.country.code", "target": "country", "required": true },
+        { "source": "supplier.custom_fields.tax_id_type", "target": "taxIdType" }
+      ]
+    },
+    "supplierToBank": {
+      "description": "Map Coupa Supplier payment account fields to Bank Validation request",
+      "mappings": [
+        { "source": "supplier.remit_to_addresses[0].bank_account.account_number", "target": "accountNumber", "required": true },
+        { "source": "supplier.remit_to_addresses[0].bank_account.country.code", "target": "country", "required": true },
+        { "source": "supplier.remit_to_addresses[0].bank_account.routing_number", "target": "routingNumber" },
+        { "source": "supplier.remit_to_addresses[0].bank_account.iban", "target": "iban" },
+        { "source": "supplier.remit_to_addresses[0].bank_account.swift_code", "target": "bankCode" }
+      ]
+    },
+    "supplierToBusiness": {
+      "description": "Map Coupa Supplier fields to Business Registration Lookup request",
+      "mappings": [
+        { "source": "supplier.name", "target": "companyName", "required": true },
+        { "source": "supplier.country.code", "target": "country", "required": true },
+        { "source": "supplier.custom_fields.registration_number", "target": "registrationNumber" },
+        { "source": "supplier.state", "target": "state" }
+      ]
+    },
+    "supplierToSanctions": {
+      "description": "Map Coupa Supplier fields to Prohibited Party Screening request",
+      "mappings": [
+        { "source": "supplier.name", "target": "entityName", "required": true },
+        { "source": "supplier.supplier_type", "target": "entityType", "transform": "lowercase" },
+        { "source": "supplier.country.code", "target": "country" }
+      ]
+    },
+    "supplierToDirectors": {
+      "description": "Map Coupa Supplier fields to Disqualified Directors Check request",
+      "mappings": [
+        { "source": "supplier.name", "target": "companyName", "required": true },
+        { "source": "supplier.country.code", "target": "country", "required": true },
+        { "source": "supplier.custom_fields.registration_number", "target": "registrationNumber" }
+      ]
+    }
+  },
+
+  "webhooks": {
+    "callbackEndpoint": "/api/coupa/webhook",
+    "events": [
+      {
+        "event": "enrichment.completed",
+        "description": "Fired when all requested validations have completed",
+        "payload": {
+          "supplier_id": "{{supplier.id}}",
+          "results": "{{enrichment.results}}",
+          "timestamp": "{{enrichment.completed_at}}"
+        }
+      },
+      {
+        "event": "enrichment.failed",
+        "description": "Fired when a validation request fails",
+        "payload": {
+          "supplier_id": "{{supplier.id}}",
+          "error": "{{enrichment.error}}",
+          "endpoint": "{{enrichment.failed_endpoint}}",
+          "timestamp": "{{enrichment.failed_at}}"
+        }
+      }
+    ],
+    "retryPolicy": {
+      "maxRetries": 3,
+      "backoffMultiplier": 2,
+      "initialDelaySeconds": 5
+    }
+  },
+
+  "cipIntegration": {
+    "platform": "Coupa Integration Platform",
+    "flowTemplate": "supplier-data-enrichment",
+    "triggers": [
+      {
+        "type": "object_event",
+        "object": "Supplier",
+        "events": ["create", "update"],
+        "conditions": [
+          { "field": "status", "operator": "equals", "value": "active" }
+        ]
+      },
+      {
+        "type": "object_event",
+        "object": "SupplierInformationRequest",
+        "events": ["submit"],
+        "conditions": []
+      }
+    ],
+    "steps": [
+      {
+        "id": "extract_supplier",
+        "type": "data_extract",
+        "description": "Extract supplier record from Coupa",
+        "config": {
+          "object": "Supplier",
+          "fields": ["id", "name", "tax_id", "street1", "street2", "city", "state", "postal_code", "country", "remit_to_addresses", "custom_fields"]
+        }
+      },
+      {
+        "id": "call_intelligent_data",
+        "type": "http_callout",
+        "description": "Call Intelligent Data API endpoints",
+        "config": {
+          "connection": "apexanalytix-intelligent-data",
+          "parallelExecution": true,
+          "endpoints": ["validate_address", "validate_tax", "check_sanctions"]
+        }
+      },
+      {
+        "id": "update_supplier",
+        "type": "data_update",
+        "description": "Write enrichment results back to supplier custom fields",
+        "config": {
+          "object": "Supplier",
+          "fieldUpdates": [
+            { "field": "custom_fields.address_validated", "value": "{{validate_address.is_valid}}" },
+            { "field": "custom_fields.address_confidence", "value": "{{validate_address.confidence_score}}" },
+            { "field": "custom_fields.tax_id_verified", "value": "{{validate_tax.is_valid}}" },
+            { "field": "custom_fields.sanctions_clear", "value": "{{check_sanctions.matches_found == 0}}" },
+            { "field": "custom_fields.last_enrichment_date", "value": "{{now()}}" }
+          ]
+        }
+      }
+    ]
+  }
+}

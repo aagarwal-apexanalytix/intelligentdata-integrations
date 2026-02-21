@@ -1,0 +1,42 @@
+{
+  "name": "addressValidation",
+  "label": "Address Validation",
+  "description": "Validate and standardize a postal address",
+  "connection": "apiKey",
+  "actionType": "action",
+  "parameters": [
+    { "name": "addressLine1", "label": "Address Line 1", "type": "text", "help": "Street address line 1" },
+    { "name": "addressLine2", "label": "Address Line 2", "type": "text", "help": "Street address line 2 (optional)" },
+    { "name": "city", "label": "City", "type": "text" },
+    { "name": "state", "label": "State", "type": "text" },
+    { "name": "postalCode", "label": "Postal Code", "type": "text" },
+    { "name": "country", "label": "Country", "type": "text", "required": true, "help": "Country code (ISO2, ISO3, or full name)" },
+    { "name": "companyName", "label": "Company Name", "type": "text", "help": "Company name (optional)" },
+    { "name": "sourceUniqueId", "label": "Reference ID", "type": "text", "help": "Your internal reference ID (optional)" }
+  ],
+  "url": "{{connection.baseUrl}}/api/address/validate",
+  "method": "POST",
+  "headers": {
+    "apikey": "{{connection.apiKey}}",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "addressLine1": "{{parameters.addressLine1}}",
+    "addressLine2": "{{parameters.addressLine2}}",
+    "city": "{{parameters.city}}",
+    "state": "{{parameters.state}}",
+    "postalCode": "{{parameters.postalCode}}",
+    "country": "{{parameters.country}}",
+    "companyName": "{{parameters.companyName}}",
+    "requestedByClient": "make",
+    "sourceUniqueId": "{{parameters.sourceUniqueId}}"
+  },
+  "expect": [
+    { "name": "addressLine1", "label": "Address Line 1", "type": "text" },
+    { "name": "city", "label": "City", "type": "text" },
+    { "name": "state", "label": "State", "type": "text" },
+    { "name": "postalCode", "label": "Postal Code", "type": "text" },
+    { "name": "country", "label": "Country", "type": "text" },
+    { "name": "status", "label": "Status", "type": "text" }
+  ]
+}

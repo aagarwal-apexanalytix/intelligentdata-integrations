@@ -1,0 +1,13 @@
+{
+  "Name": "IntelligentData",
+  "URL": "https://api.smartvmapi.com",
+  "Authentication": "NoAuthentication",
+  "ProxyType": "Internet",
+  "Type": "HTTP",
+  "Description": "apexanalytix Intelligent Data API - vendor validation and compliance",
+  "additionalProperties": [
+    { "key": "apikey", "value": "YOUR_API_KEY" },
+    { "key": "sap.cloud.http.contentType", "value": "application/json" },
+    { "key": "URL.headers.apikey", "value": "${destination.additionalProperties.apikey}" }
+  ]
+}

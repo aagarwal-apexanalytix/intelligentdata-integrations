@@ -1,0 +1,20 @@
+{
+  "properties": {
+    "connectionParameters": {
+      "apiKey": {
+        "type": "securestring",
+        "uiDefinition": {
+          "displayName": "API Key",
+          "description": "Your SmartVM API key (starts with svm)",
+          "tooltip": "Get your API key from portal.smartvmapi.com",
+          "constraints": {
+            "required": "true"
+          }
+        }
+      }
+    },
+    "iconBrandColor": "#3d99c6",
+    "publisher": "apexanalytix",
+    "stackOwner": "apexanalytix"
+  }
+}

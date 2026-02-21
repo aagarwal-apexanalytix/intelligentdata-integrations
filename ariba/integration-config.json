@@ -1,0 +1,440 @@
+{
+  "$schema": "https://api.ariba.com/schemas/integration-toolkit/v2",
+  "integration": {
+    "name": "apexanalytix-intelligent-data",
+    "displayName": "apexanalytix Intelligent Data API",
+    "description": "Supplier data validation and enrichment for SAP Ariba via the apexanalytix Intelligent Data API. Validates addresses, tax IDs, bank accounts, business registrations, sanctions screening, and disqualified directors.",
+    "version": "1.0.0",
+    "vendor": "apexanalytix",
+    "category": "Supplier Data Enrichment",
+    "aribaNetworkCompatible": true,
+    "documentationUrl": "https://portal.smartvmapi.com/docs",
+    "supportUrl": "https://portal.smartvmapi.com/support"
+  },
+
+  "connection": {
+    "baseUrl": "https://api.smartvmapi.com",
+    "authType": "custom_header",
+    "headers": {
+      "apikey": "{{credentials.api_key}}",
+      "Content-Type": "application/json",
+      "Accept": "application/json"
+    },
+    "healthCheck": {
+      "method": "POST",
+      "path": "/api/address/validate",
+      "body": {
+        "addressLine1": "1 Infinite Loop",
+        "city": "Cupertino",
+        "country": "US"
+      },
+      "expectedStatus": [200]
+    },
+    "credentials": [
+      {
+        "name": "api_key",
+        "label": "Intelligent Data API Key",
+        "type": "secret",
+        "required": true,
+        "description": "Your Intelligent Data API key (starts with 'svm'). Obtain from https://portal.smartvmapi.com"
+      }
+    ]
+  },
+
+  "aribaNetworkEvents": {
+    "subscriptions": [
+      {
+        "eventType": "supplier.onboard",
+        "description": "Triggered when a new supplier completes Ariba Network registration",
+        "enrichmentActions": ["validate_address", "validate_tax", "check_sanctions", "check_directors"]
+      },
+      {
+        "eventType": "supplier.update",
+        "description": "Triggered when supplier profile information is updated",
+        "enrichmentActions": ["validate_address", "validate_tax"]
+      },
+      {
+        "eventType": "supplier.qualification.submit",
+        "description": "Triggered when a supplier submits a qualification questionnaire",
+        "enrichmentActions": ["validate_address", "validate_tax", "validate_bank", "lookup_business", "check_sanctions", "check_directors"]
+      },
+      {
+        "eventType": "supplier.registration.approve",
+        "description": "Triggered when a supplier registration request is approved",
+        "enrichmentActions": ["validate_address", "validate_tax", "check_sanctions"]
+      }
+    ]
+  },
+
+  "dataEnrichment": {
+    "type": "CustomDataEnrichment",
+    "realm": "{{ariba.realm}}",
+    "site": "{{ariba.site}}",
+    "callbackUrl": "{{ariba.callback_base}}/custom/enrichment/intelligentdata",
+    "enrichmentRules": [
+      {
+        "id": "address_enrichment",
+        "name": "Address Validation Enrichment",
+        "triggerCondition": "supplier.addressChanged == true || supplier.isNew == true",
+        "priority": 1
+      },
+      {
+        "id": "tax_enrichment",
+        "name": "Tax ID Validation Enrichment",
+        "triggerCondition": "supplier.taxIdChanged == true || supplier.isNew == true",
+        "priority": 2
+      },
+      {
+        "id": "risk_enrichment",
+        "name": "Risk Screening Enrichment",
+        "triggerCondition": "supplier.isNew == true || supplier.annualReviewDue == true",
+        "priority": 3
+      }
+    ]
+  },
+
+  "endpoints": [
+    {
+      "id": "validate_address",
+      "name": "Address Validation",
+      "method": "POST",
+      "path": "/api/address/validate",
+      "description": "Validate and standardize supplier postal addresses",
+      "request": {
+        "contentType": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["addressLine1", "city", "country"],
+          "properties": {
+            "addressLine1": { "type": "string", "description": "Street address line 1" },
+            "addressLine2": { "type": "string", "description": "Street address line 2" },
+            "city": { "type": "string", "description": "City name" },
+            "state": { "type": "string", "description": "State or province code" },
+            "postalCode": { "type": "string", "description": "Postal or ZIP code" },
+            "country": { "type": "string", "description": "ISO 3166-1 alpha-2 country code" }
+          }
+        }
+      }
+    },
+    {
+      "id": "validate_tax",
+      "name": "Tax ID Validation",
+      "method": "POST",
+      "path": "/api/tax/validate",
+      "description": "Validate a supplier tax identification number",
+      "request": {
+        "contentType": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["taxId", "country"],
+          "properties": {
+            "taxId": { "type": "string", "description": "Tax identification number" },
+            "country": { "type": "string", "description": "ISO 3166-1 alpha-2 country code" },
+            "taxIdType": { "type": "string", "description": "Tax ID type (e.g., EIN, VAT, TIN)" }
+          }
+        }
+      }
+    },
+    {
+      "id": "validate_bank",
+      "name": "Bank Account Validation",
+      "method": "POST",
+      "path": "/api/bank/validate",
+      "description": "Verify supplier bank account details",
+      "request": {
+        "contentType": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["accountNumber", "country"],
+          "properties": {
+            "accountNumber": { "type": "string", "description": "Bank account number" },
+            "country": { "type": "string", "description": "ISO 3166-1 alpha-2 country code" },
+            "routingNumber": { "type": "string", "description": "ABA routing transit number" },
+            "iban": { "type": "string", "description": "International Bank Account Number" },
+            "bankCode": { "type": "string", "description": "Bank or SWIFT/BIC code" }
+          }
+        }
+      }
+    },
+    {
+      "id": "lookup_business",
+      "name": "Business Registration Lookup",
+      "method": "POST",
+      "path": "/api/businessregistration/lookup",
+      "description": "Look up official business registration data for a supplier",
+      "request": {
+        "contentType": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["companyName", "country"],
+          "properties": {
+            "companyName": { "type": "string", "description": "Legal company name" },
+            "country": { "type": "string", "description": "ISO 3166-1 alpha-2 country code" },
+            "registrationNumber": { "type": "string", "description": "Company registration or incorporation number" },
+            "state": { "type": "string", "description": "State or province code" }
+          }
+        }
+      }
+    },
+    {
+      "id": "check_sanctions",
+      "name": "Prohibited Party Screening",
+      "method": "POST",
+      "path": "/api/prohibited/lookup",
+      "description": "Screen a supplier against global sanctions and prohibited party lists",
+      "request": {
+        "contentType": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["entityName"],
+          "properties": {
+            "entityName": { "type": "string", "description": "Name of the entity to screen" },
+            "entityType": { "type": "string", "description": "Entity type (e.g., individual, organization)" },
+            "country": { "type": "string", "description": "ISO 3166-1 alpha-2 country code filter" }
+          }
+        }
+      }
+    },
+    {
+      "id": "check_directors",
+      "name": "Disqualified Directors Check",
+      "method": "POST",
+      "path": "/api/disqualifieddirectors/validate",
+      "description": "Check for disqualified directors associated with a supplier",
+      "request": {
+        "contentType": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["companyName", "country"],
+          "properties": {
+            "companyName": { "type": "string", "description": "Legal company name" },
+            "country": { "type": "string", "description": "ISO 3166-1 alpha-2 country code" },
+            "registrationNumber": { "type": "string", "description": "Company registration number" }
+          }
+        }
+      }
+    }
+  ],
+
+  "fieldMappings": {
+    "supplierToAddress": {
+      "description": "Map Ariba Supplier fields to Address Validation request",
+      "mappings": [
+        { "source": "Vendor.PostalAddress.AddressLine1", "target": "addressLine1", "required": true },
+        { "source": "Vendor.PostalAddress.AddressLine2", "target": "addressLine2" },
+        { "source": "Vendor.PostalAddress.City", "target": "city", "required": true },
+        { "source": "Vendor.PostalAddress.State", "target": "state" },
+        { "source": "Vendor.PostalAddress.PostalCode", "target": "postalCode" },
+        { "source": "Vendor.PostalAddress.Country.UniqueName", "target": "country", "required": true }
+      ]
+    },
+    "supplierToTax": {
+      "description": "Map Ariba Supplier fields to Tax ID Validation request",
+      "mappings": [
+        { "source": "Vendor.TaxID", "target": "taxId", "required": true },
+        { "source": "Vendor.PostalAddress.Country.UniqueName", "target": "country", "required": true },
+        { "source": "Vendor.CustomFields.TaxIDType", "target": "taxIdType" }
+      ]
+    },
+    "supplierToBank": {
+      "description": "Map Ariba Supplier payment fields to Bank Validation request",
+      "mappings": [
+        { "source": "Vendor.PaymentTerms.BankAccountNumber", "target": "accountNumber", "required": true },
+        { "source": "Vendor.PaymentTerms.BankCountry.UniqueName", "target": "country", "required": true },
+        { "source": "Vendor.PaymentTerms.BankRoutingNumber", "target": "routingNumber" },
+        { "source": "Vendor.PaymentTerms.IBAN", "target": "iban" },
+        { "source": "Vendor.PaymentTerms.SWIFTCode", "target": "bankCode" }
+      ]
+    },
+    "supplierToBusiness": {
+      "description": "Map Ariba Supplier fields to Business Registration Lookup request",
+      "mappings": [
+        { "source": "Vendor.VendorName", "target": "companyName", "required": true },
+        { "source": "Vendor.PostalAddress.Country.UniqueName", "target": "country", "required": true },
+        { "source": "Vendor.CustomFields.RegistrationNumber", "target": "registrationNumber" },
+        { "source": "Vendor.PostalAddress.State", "target": "state" }
+      ]
+    },
+    "supplierToSanctions": {
+      "description": "Map Ariba Supplier fields to Prohibited Party Screening request",
+      "mappings": [
+        { "source": "Vendor.VendorName", "target": "entityName", "required": true },
+        { "source": "Vendor.OrganizationType", "target": "entityType", "transform": "lowercase" },
+        { "source": "Vendor.PostalAddress.Country.UniqueName", "target": "country" }
+      ]
+    },
+    "supplierToDirectors": {
+      "description": "Map Ariba Supplier fields to Disqualified Directors Check request",
+      "mappings": [
+        { "source": "Vendor.VendorName", "target": "companyName", "required": true },
+        { "source": "Vendor.PostalAddress.Country.UniqueName", "target": "country", "required": true },
+        { "source": "Vendor.CustomFields.RegistrationNumber", "target": "registrationNumber" }
+      ]
+    }
+  },
+
+  "integrationToolkit": {
+    "connectorDefinition": {
+      "connectorId": "apexanalytix.intelligentdata",
+      "connectorVersion": "1.0.0",
+      "connectorType": "REST",
+      "displayName": "apexanalytix Intelligent Data",
+      "description": "Connector for apexanalytix Intelligent Data API -- supplier validation and enrichment",
+      "iconUrl": "https://portal.smartvmapi.com/logo-icon.svg",
+      "connectionProperties": [
+        {
+          "name": "baseUrl",
+          "type": "string",
+          "defaultValue": "https://api.smartvmapi.com",
+          "readOnly": true
+        },
+        {
+          "name": "apiKey",
+          "type": "password",
+          "required": true,
+          "description": "Intelligent Data API key"
+        }
+      ],
+      "operations": [
+        {
+          "operationId": "validateAddress",
+          "displayName": "Validate Address",
+          "httpMethod": "POST",
+          "path": "/api/address/validate"
+        },
+        {
+          "operationId": "validateTaxId",
+          "displayName": "Validate Tax ID",
+          "httpMethod": "POST",
+          "path": "/api/tax/validate"
+        },
+        {
+          "operationId": "validateBankAccount",
+          "displayName": "Validate Bank Account",
+          "httpMethod": "POST",
+          "path": "/api/bank/validate"
+        },
+        {
+          "operationId": "lookupBusinessRegistration",
+          "displayName": "Lookup Business Registration",
+          "httpMethod": "POST",
+          "path": "/api/businessregistration/lookup"
+        },
+        {
+          "operationId": "screenProhibitedParties",
+          "displayName": "Screen Prohibited Parties",
+          "httpMethod": "POST",
+          "path": "/api/prohibited/lookup"
+        },
+        {
+          "operationId": "checkDisqualifiedDirectors",
+          "displayName": "Check Disqualified Directors",
+          "httpMethod": "POST",
+          "path": "/api/disqualifieddirectors/validate"
+        }
+      ]
+    }
+  },
+
+  "cigIntegration": {
+    "platform": "Cloud Integration Gateway",
+    "sapIntegrationSuite": {
+      "iFlowTemplate": "SupplierDataEnrichment_IntelligentData",
+      "package": "apexanalytix Intelligent Data API",
+      "sender": {
+        "adapter": "Ariba",
+        "channel": "SupplierLifecycleEvents"
+      },
+      "receiver": {
+        "adapter": "HTTP",
+        "channel": "IntelligentDataAPI",
+        "connection": {
+          "address": "https://api.smartvmapi.com",
+          "proxyType": "Internet",
+          "authenticationType": "None",
+          "customHeaders": "apikey:{{credentials.api_key}}"
+        }
+      },
+      "mappings": [
+        {
+          "name": "AribaSupplierToAddressRequest",
+          "sourceType": "Ariba.Vendor",
+          "targetType": "IntelligentData.AddressValidateRequest"
+        },
+        {
+          "name": "AddressResponseToAribaSupplier",
+          "sourceType": "IntelligentData.AddressValidateResponse",
+          "targetType": "Ariba.VendorUpdate"
+        }
+      ]
+    }
+  },
+
+  "supplierLifecycleHandlers": {
+    "onboard": {
+      "description": "Full validation suite for new supplier onboarding",
+      "steps": [
+        {
+          "order": 1,
+          "action": "validate_address",
+          "required": true,
+          "blockOnFailure": false
+        },
+        {
+          "order": 2,
+          "action": "validate_tax",
+          "required": true,
+          "blockOnFailure": true
+        },
+        {
+          "order": 3,
+          "action": "validate_bank",
+          "required": false,
+          "blockOnFailure": false,
+          "condition": "supplier.bankDetailsProvided == true"
+        },
+        {
+          "order": 4,
+          "action": "lookup_business",
+          "required": false,
+          "blockOnFailure": false
+        },
+        {
+          "order": 5,
+          "action": "check_sanctions",
+          "required": true,
+          "blockOnFailure": true
+        },
+        {
+          "order": 6,
+          "action": "check_directors",
+          "required": true,
+          "blockOnFailure": true
+        }
+      ]
+    },
+    "update": {
+      "description": "Re-validate changed fields on supplier profile update",
+      "steps": [
+        {
+          "order": 1,
+          "action": "validate_address",
+          "required": true,
+          "condition": "supplier.addressChanged == true"
+        },
+        {
+          "order": 2,
+          "action": "validate_tax",
+          "required": true,
+          "condition": "supplier.taxIdChanged == true"
+        },
+        {
+          "order": 3,
+          "action": "validate_bank",
+          "required": false,
+          "condition": "supplier.bankDetailsChanged == true"
+        }
+      ]
+    }
+  }
+}
